@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="ReconAI.API/ReconAI.API.csproj" />
+  <Project Path="ReconAI.Application/ReconAI.Application.csproj" />
+  <Project Path="ReconAI.Domain/ReconAI.Domain.csproj" />
+  <Project Path="ReconAI.Infrastructure/ReconAI.Infrastructure.csproj" />
+  <Project Path="ReconAI.Tests/ReconAI.Tests.csproj" />
+</Solution>

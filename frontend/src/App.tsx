@@ -1,0 +1,29 @@
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { Layout } from './components/Layout'
+import { AuthProvider, useAuth } from './features/auth/AuthContext'
+import { LoginPage } from './features/auth/LoginPage'
+import { DashboardPage } from './features/dashboard/DashboardPage'
+import { AuditPage } from './pages/AuditPage'
+
+function RequireAuth() {
+  const { user, loading } = useAuth()
+  if (loading) return <p className="p-8 text-slate-500">Loading…</p>
+  return user ? <Layout /> : <Navigate to="/login" replace />
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route element={<RequireAuth />}>
+            <Route path="/" element={<DashboardPage />} />
+            <Route path="/audit" element={<AuditPage />} />
+          </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
+  )
+}

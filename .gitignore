@@ -1,0 +1,29 @@
+# Secrets
+.env
+*.env.local
+.claude/settings.local.json
+
+# .NET
+bin/
+obj/
+*.user
+.vs/
+TestResults/
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+dist/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+
+# Real financial data must never be committed; datasets/ holds synthetic data only.
+datasets/**/*.real.*

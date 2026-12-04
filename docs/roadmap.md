@@ -1,0 +1,27 @@
+# Roadmap (8-week MVP)
+
+| Week | Scope | Status |
+|---|---|---|
+| 1 | Monorepo, Docker Compose, schema + migration, JWT auth, roles, tenant isolation, audit, skeleton AI service, React login/dashboard | ✅ Done |
+| 2 | **Synthetic dataset generator + ground truth**, bank/cashbook CSV/XLSX import, validation, normalisation, duplicate-import detection | 🚧 In progress |
+| 3 | Matching rules 1–5, unmatched list, results dashboard → **M1** | |
+| 4 | Document upload → MinIO, extraction, chunking, embeddings, pgvector. **Choose embedding model** | |
+| 5 | Hybrid retrieval, reranking, context assembly, LLM integration | |
+| 6 | Unmatched → RAG investigation, citations, uncertainty → **M2** | |
+| 7 | Approve/reject workflow, investigation status, audit coverage, permission checks | |
+| 8 | Evaluation (matching + RAG metrics), hallucination & tenant-isolation tests, deploy → **M3** | |
+
+Change from the proposal: the synthetic dataset and ground truth move from week 8 to week 2 so that
+matching (week 3) and RAG (weeks 4–6) can be measured as they are built.
+
+## Week 2: daily breakdown
+
+Work proceeds one day at a time, with a review after each day.
+
+| Day | Task | Status |
+|---|---|---|
+| 1 | Synthetic generator: bank statement + cashbook CSVs covering all section 17 scenarios (`tools/datagen/`) | ✅ Done |
+| 2 | Ground-truth export (per-row labels + expected match pairs) and dataset summary | ⏭ Next |
+| 3 | Backend import endpoints: CSV/XLSX upload, column mapping, validation, import batches | |
+| 4 | Normalisation: dates, signed amounts, descriptions, references | |
+| 5 | Duplicate-import detection + transaction list pages in the frontend | |

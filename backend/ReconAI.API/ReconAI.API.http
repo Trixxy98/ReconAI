@@ -1,0 +1,21 @@
+@host = http://localhost:5080
+
+### Login
+# @name login
+POST {{host}}/api/v1/auth/login
+Content-Type: application/json
+
+{ "email": "officer@demo.test", "password": "ReconAI-Dev-2026!" }
+
+###
+@token = {{login.response.body.accessToken}}
+
+GET {{host}}/api/v1/auth/me
+Authorization: Bearer {{token}}
+
+###
+GET {{host}}/api/v1/bank-accounts
+Authorization: Bearer {{token}}
+
+###
+GET {{host}}/health
