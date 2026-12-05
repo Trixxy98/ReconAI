@@ -1,0 +1,53 @@
+{
+  "generator": {
+    "seed": 42,
+    "events": 5200,
+    "period_start": "2026-07-01",
+    "period_end": "2026-12-31"
+  },
+  "files": {
+    "bank_statement": {
+      "path": "bank-statements/synthetic_bank_statement.csv",
+      "sha256": "1d6b725fbdf480d0ce33d7a6799b459fe2e3d2f9478bfe1de1ee4c13e6642f22",
+      "rows": 4990
+    },
+    "cashbook": {
+      "path": "cashbook/synthetic_cashbook.csv",
+      "sha256": "a01234fedba44e764473dc1209f3a3b90ebd16dcb30ad2135731784c7b3fcb36",
+      "rows": 4902
+    }
+  },
+  "bank_balance": {
+    "opening": "300000.00",
+    "closing": "1061500.95"
+  },
+  "expected_matches": 4523,
+  "ambiguous_expected_matches": 219,
+  "events_by_scenario": {
+    "amount_mismatch": 101,
+    "bank_charge": 211,
+    "bank_only": 155,
+    "cashbook_only": 210,
+    "date_lag": 652,
+    "description_differs": 997,
+    "duplicate_posting": 68,
+    "exact": 2388,
+    "missing_reference": 418
+  },
+  "bank_status": {
+    "MATCHED": 4523,
+    "UNMATCHED": 467
+  },
+  "cashbook_status": {
+    "MATCHED": 4523,
+    "UNMATCHED": 379
+  },
+  "exceptions": {
+    "AMOUNT_MISMATCH": 202,
+    "BANK_CHARGE": 211,
+    "DEPOSIT_IN_TRANSIT": 96,
+    "DUPLICATE_POSTING": 68,
+    "MISSING_LEDGER_ENTRY": 155,
+    "OUTSTANDING_CHEQUE": 114
+  }
+}

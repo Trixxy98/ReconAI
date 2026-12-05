@@ -18,12 +18,15 @@ from __future__ import annotations
 
 import argparse
 import csv
+import itertools
 import random
 from collections import Counter
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
+
+import groundtruth
 
 CENT = Decimal("0.01")
 
@@ -73,12 +76,18 @@ SCENARIO_WEIGHTS: dict[str, float] = {
 }
 
 
+_uids = itertools.count(1)
+
+
 @dataclass
 class Row:
     date: date
     amount: Decimal  # signed: + money in, - money out
     description: str
     reference: str = ""
+    # Internal identity so ground truth can find this row after the writers sort the files.
+    # Excluded from equality: a duplicate posting is two rows with equal content.
+    uid: int = field(default_factory=lambda: next(_uids), compare=False, repr=False)
 
 
 @dataclass
@@ -259,14 +268,26 @@ def auto_opening_balance(events: list[Event]) -> Decimal:
     return (needed / 10000).to_integral_value(rounding="ROUND_CEILING") * 10000
 
 
-def write_bank_statement(events: list[Event], path: Path, opening: Decimal) -> Decimal:
+@dataclass
+class Written:
+    """Where each generated row landed. Row numbers are 1-based data rows (header excluded),
+    the same convention the backend stores as SourceRowNumber on import."""
+
+    row_numbers: dict[int, int]  # Row.uid -> row number
+    closing_balance: Decimal | None = None
+    vouchers: dict[int, str] = field(default_factory=dict)  # cashbook only: Row.uid -> voucher no
+
+
+def write_bank_statement(events: list[Event], path: Path, opening: Decimal) -> Written:
     rows = bank_rows(events)
+    numbers: dict[int, int] = {}
     balance = opening
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["Date", "Description", "Reference", "Debit", "Credit", "Balance"])
-        for r in rows:
+        for n, r in enumerate(rows, start=1):
+            numbers[r.uid] = n
             balance += r.amount
             w.writerow([
                 r.date.strftime("%d/%m/%Y"), r.description, r.reference,
@@ -274,28 +295,32 @@ def write_bank_statement(events: list[Event], path: Path, opening: Decimal) -> D
                 f"{r.amount:.2f}" if r.amount > 0 else "",
                 f"{balance:.2f}",
             ])
-    return balance
+    return Written(numbers, closing_balance=balance)
 
 
-def write_cashbook(events: list[Event], path: Path) -> None:
+def write_cashbook(events: list[Event], path: Path) -> Written:
     rows = sorted((r for e in events for r in e.cashbook), key=lambda r: (r.date, r.description))
     path.parent.mkdir(parents=True, exist_ok=True)
+    out = Written({})
     pv = orr = 0
     with path.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["Date", "Voucher No", "Description", "Reference", "Receipt", "Payment"])
-        for r in rows:
+        for n, r in enumerate(rows, start=1):
             if r.amount < 0:
                 pv += 1
                 voucher = f"PV-{pv:05d}"
             else:
                 orr += 1
                 voucher = f"OR-{orr:05d}"
+            out.row_numbers[r.uid] = n
+            out.vouchers[r.uid] = voucher
             w.writerow([
                 r.date.isoformat(), voucher, r.description, r.reference,
                 f"{r.amount:.2f}" if r.amount > 0 else "",
                 f"{-r.amount:.2f}" if r.amount < 0 else "",
             ])
+    return out
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -314,16 +339,23 @@ def main(argv: list[str] | None = None) -> None:
 
     bank_path = a.out / "bank-statements" / "synthetic_bank_statement.csv"
     cb_path = a.out / "cashbook" / "synthetic_cashbook.csv"
-    closing = write_bank_statement(events, bank_path, opening)
-    write_cashbook(events, cb_path)
+    bank_written = write_bank_statement(events, bank_path, opening)
+    cb_written = write_cashbook(events, cb_path)
+    closing = bank_written.closing_balance
+    assert closing is not None
+
+    gt = groundtruth.build(events, bank_written, cb_written)
+    summary_path = groundtruth.write(gt, a.out, cfg, opening, closing, bank_path, cb_path)
 
     counts = Counter(e.scenario for e in events)
     print(f"seed={cfg.seed} period={cfg.start}..{cfg.end}")
-    print(f"bank rows     : {sum(len(e.bank) for e in events):>6}  -> {bank_path}")
-    print(f"cashbook rows : {sum(len(e.cashbook) for e in events):>6}  -> {cb_path}")
+    print(f"bank rows     : {len(bank_written.row_numbers):>6}  -> {bank_path}")
+    print(f"cashbook rows : {len(cb_written.row_numbers):>6}  -> {cb_path}")
     print(f"opening / closing bank balance: {opening:,.2f} / {closing:,.2f}")
     for name in SCENARIO_WEIGHTS:
         print(f"  {name:<20} {counts[name]:>5}")
+    ambiguous = sum(1 for m in gt.matches if m.ambiguous_candidates)
+    print(f"ground truth  : {len(gt.matches)} expected matches ({ambiguous} ambiguous) -> {summary_path.parent}")
 
 
 if __name__ == "__main__":

@@ -110,7 +110,8 @@ def test_cashbook_only_items_sit_at_period_end(events):
 
 def test_bank_csv_running_balance_is_consistent(events, tmp_path):
     opening = auto_opening_balance(events)
-    closing = write_bank_statement(events, tmp_path / "bank.csv", opening)
+    written = write_bank_statement(events, tmp_path / "bank.csv", opening)
+    closing = written.closing_balance
 
     with (tmp_path / "bank.csv").open() as f:
         rows = list(csv.DictReader(f))

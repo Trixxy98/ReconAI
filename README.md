@@ -59,8 +59,10 @@ cd frontend && npm install && npm run dev               # http://localhost:5173 
 ## Synthetic data
 
 ```bash
-python3 tools/datagen/datagen.py --seed 42      # writes datasets/bank-statements + datasets/cashbook
+python3 tools/datagen/datagen.py --seed 42      # bank statement, cashbook and ground truth
 ```
+
+See [`docs/datasets.md`](docs/datasets.md) for the file formats, labels and scoring rules.
 
 ## Tests
 
