@@ -22,6 +22,6 @@ Work proceeds one day at a time, with a review after each day.
 |---|---|---|
 | 1 | Synthetic generator: bank statement + cashbook CSVs covering all section 17 scenarios (`tools/datagen/`) | ✅ Done |
 | 2 | Ground-truth export (per-row labels + expected match pairs) and dataset summary | ✅ Done |
-| 3 | Backend import endpoints: CSV/XLSX upload, column mapping, validation, import batches | ⏭ Next |
-| 4 | Normalisation: dates, signed amounts, descriptions, references | |
-| 5 | Duplicate-import detection + transaction list pages in the frontend | |
+| 3 | Backend import endpoints: CSV/XLSX upload, column mapping, validation, import batches | ✅ Done |
+| 4 | Normalisation of descriptions and references for matching; more amount formats (RM prefix, DR/CR, brackets) | ⏭ Next |
+| 5 | Overlapping-statement / duplicate-row detection + import and transaction pages in the frontend | |

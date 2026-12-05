@@ -11,6 +11,7 @@ public class ImportBatchConfiguration : IEntityTypeConfiguration<ImportBatch>
         b.Property(x => x.FileName).HasMaxLength(260);
         b.Property(x => x.FileHash).HasMaxLength(64);
         b.Property(x => x.ErrorMessage).HasMaxLength(2000);
+        b.Property(x => x.ColumnMapping).HasColumnType("jsonb");
         // Same file cannot be imported twice into the same account/source (idempotent imports).
         b.HasIndex(x => new { x.BankAccountId, x.Source, x.FileHash }).IsUnique();
         b.HasOne<BankAccount>().WithMany().HasForeignKey(x => x.BankAccountId).OnDelete(DeleteBehavior.Restrict);
@@ -41,7 +42,11 @@ public class BankTransactionConfiguration : IEntityTypeConfiguration<BankTransac
 
 public class CashbookTransactionConfiguration : IEntityTypeConfiguration<CashbookTransaction>
 {
-    public void Configure(EntityTypeBuilder<CashbookTransaction> b) => TransactionRecordMapping.Configure(b);
+    public void Configure(EntityTypeBuilder<CashbookTransaction> b)
+    {
+        TransactionRecordMapping.Configure(b);
+        b.Property(x => x.VoucherNo).HasMaxLength(50);
+    }
 }
 
 public class ReconciliationRunConfiguration : IEntityTypeConfiguration<ReconciliationRun>

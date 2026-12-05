@@ -2,7 +2,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ReconAI.Application.Abstractions;
+using ReconAI.Application.Imports;
 using ReconAI.Infrastructure.Auditing;
+using ReconAI.Infrastructure.Imports;
 using ReconAI.Infrastructure.Persistence;
 using ReconAI.Infrastructure.Security;
 
@@ -25,6 +27,8 @@ public static class DependencyInjection
         services.AddSingleton<ITokenService, JwtTokenService>();
         services.AddScoped<IAuditLogger, AuditLogger>();
         services.AddScoped<DevDataSeeder>();
+        services.AddSingleton<ITableReader, CsvTableReader>();
+        services.AddSingleton<ITableReader, XlsxTableReader>();
         return services;
     }
 }

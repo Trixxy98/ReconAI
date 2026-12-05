@@ -313,6 +313,11 @@ namespace ReconAI.Infrastructure.Persistence.Migrations
                         .HasColumnType("date")
                         .HasColumnName("transaction_date");
 
+                    b.Property<string>("VoucherNo")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("voucher_no");
+
                     b.HasKey("Id")
                         .HasName("pk_cashbook_transactions");
 
@@ -477,6 +482,10 @@ namespace ReconAI.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("bank_account_id");
 
+                    b.Property<string>("ColumnMapping")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("column_mapping");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -505,6 +514,14 @@ namespace ReconAI.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("OrganizationId")
                         .HasColumnType("uuid")
                         .HasColumnName("organization_id");
+
+                    b.Property<DateOnly?>("PeriodEnd")
+                        .HasColumnType("date")
+                        .HasColumnName("period_end");
+
+                    b.Property<DateOnly?>("PeriodStart")
+                        .HasColumnType("date")
+                        .HasColumnName("period_start");
 
                     b.Property<int>("RowCount")
                         .HasColumnType("integer")

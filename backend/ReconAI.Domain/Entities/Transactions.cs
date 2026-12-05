@@ -14,6 +14,10 @@ public class ImportBatch : Entity, ITenantOwned
     public ImportStatus Status { get; set; } = ImportStatus.Pending;
     public string? ErrorMessage { get; set; }
     public Guid ImportedByUserId { get; set; }
+    public DateOnly? PeriodStart { get; set; }
+    public DateOnly? PeriodEnd { get; set; }
+    /// <summary>JSON of the column mapping and date format used, so every import is reproducible.</summary>
+    public string? ColumnMapping { get; set; }
 }
 
 public abstract class TransactionRecord : Entity, ITenantOwned
@@ -33,4 +37,8 @@ public abstract class TransactionRecord : Entity, ITenantOwned
 
 public class BankTransaction : TransactionRecord;
 
-public class CashbookTransaction : TransactionRecord;
+public class CashbookTransaction : TransactionRecord
+{
+    /// <summary>The ledger's own document number (e.g. PV-00071, OR-00087).</summary>
+    public string? VoucherNo { get; set; }
+}
