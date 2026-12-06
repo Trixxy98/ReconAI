@@ -3,19 +3,57 @@ using System.Text.RegularExpressions;
 
 namespace ReconAI.Application.Imports;
 
+/// <summary>How a sign was written: DR/CR suffix, or a minus/brackets.</summary>
+public enum AmountMarker { None, Debit, Credit, Negative }
+
+/// <summary>
+/// Strict money parser, max 2 decimals (MYR). Accepts the forms banks actually print:
+/// 1,234.56 · -1234.56 · 1234.56- · (1,234.56) · RM1,234.56 · MYR 1234.56 · 1,234.56 DR · 1,234.56 CR.
+/// DR and minus/brackets mean money out (negative); CR means money in. Contradictions ("-100 CR") fail.
+/// </summary>
 public static partial class AmountParser
 {
-    // 1234.56 | 1,234.56 | -1,234.56 ; at most two decimal places (MYR precision).
-    [GeneratedRegex(@"^-?(\d{1,3}(,\d{3})+|\d+)(\.\d{1,2})?$")]
-    private static partial Regex Pattern();
+    [GeneratedRegex(@"^(\d{1,3}(,\d{3})+|\d+)(\.\d{1,2})?$")]
+    private static partial Regex Core();
 
-    public static bool TryParse(string? text, out decimal value)
+    [GeneratedRegex(@"\s*(DR|CR)$")]
+    private static partial Regex SideSuffix();
+
+    [GeneratedRegex(@"^(RM|MYR)\s*|\s*(RM|MYR)$")]
+    private static partial Regex Currency();
+
+    public static bool TryParse(string? text, out decimal value) => TryParse(text, out value, out _);
+
+    public static bool TryParse(string? text, out decimal value, out AmountMarker marker)
     {
         value = 0;
-        var t = text?.Trim();
-        if (string.IsNullOrEmpty(t) || !Pattern().IsMatch(t)) return false;
-        return decimal.TryParse(t.Replace(",", ""), NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
-            CultureInfo.InvariantCulture, out value);
+        marker = AmountMarker.None;
+        var t = text?.Trim().ToUpperInvariant();
+        if (string.IsNullOrEmpty(t)) return false;
+
+        var side = SideSuffix().Match(t);
+        if (side.Success)
+        {
+            marker = side.Groups[1].Value == "DR" ? AmountMarker.Debit : AmountMarker.Credit;
+            t = t[..side.Index];
+        }
+
+        var negations = 0;
+        if (t.StartsWith('-')) { negations++; t = t[1..].TrimStart(); }                       // "-RM100"
+        t = Currency().Replace(t, "");
+        if (t.StartsWith('(') && t.EndsWith(')')) { negations++; t = Currency().Replace(t[1..^1].Trim(), ""); } // "(RM100)"
+        if (t.StartsWith('-')) { negations++; t = t[1..]; }                                   // "RM-100"
+        if (t.EndsWith('-')) { negations++; t = t[..^1]; }                                    // "100-"
+
+        if (negations > 1 || !Core().IsMatch(t)) return false; // "--100", "(-100)", …
+        var negative = negations == 1;
+        if (negative && marker != AmountMarker.None) return false; // "-100 CR", "(100) DR": ambiguous
+        if (!decimal.TryParse(t.Replace(",", ""), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var magnitude))
+            return false;
+
+        if (negative) marker = AmountMarker.Negative;
+        value = marker is AmountMarker.Debit or AmountMarker.Negative ? -magnitude : magnitude;
+        return true;
     }
 }
 

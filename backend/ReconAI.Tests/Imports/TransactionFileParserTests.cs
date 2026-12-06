@@ -81,7 +81,18 @@ public class TransactionFileParserTests
     [InlineData("100", true, 100)]
     [InlineData("1.234", false, 0)]     // 3 decimals: not MYR precision
     [InlineData("12,34.00", false, 0)]  // misplaced thousands separator
-    [InlineData("RM100", false, 0)]
+    [InlineData("RM1,000.00", true, 1000)]
+    [InlineData("MYR 250", true, 250)]
+    [InlineData("100.00 DR", true, -100)]
+    [InlineData("100.00CR", true, 100)]
+    [InlineData("(1,234.56)", true, -1234.56)]
+    [InlineData("(RM50.00)", true, -50)]
+    [InlineData("-RM50", true, -50)]
+    [InlineData("50.00-", true, -50)]
+    [InlineData("-100 CR", false, 0)]   // contradictory signs
+    [InlineData("(-100)", false, 0)]
+    [InlineData("--100", false, 0)]
+    [InlineData("USD100", false, 0)]
     [InlineData("1e3", false, 0)]
     [InlineData("", false, 0)]
     public void Amount_parsing_is_strict(string text, bool ok, double expected)
@@ -144,6 +155,21 @@ public class TransactionFileParserTests
         var unknown = TransactionFileParser.Parse(Table(BankHeaders, ["13/10/2026", "a", "", "", "1", "1"]),
             new ColumnMapping { Reference = "Cheque" });
         Assert.Contains(unknown.Errors, e => e.Column == "Cheque");
+    }
+
+    [Fact]
+    public void Dr_cr_markers_must_agree_with_the_split_column()
+    {
+        string[] headers = ["Date", "Description", "Debit", "Credit"];
+
+        var ok = TransactionFileParser.Parse(Table(headers,
+            ["13/10/2026", "a", "100.00 DR", ""], ["14/10/2026", "b", "", "RM 50.00 CR"]), null);
+        Assert.True(ok.IsValid, string.Join("; ", ok.Errors.Select(e => e.Message)));
+        Assert.Equal([-100m, 50m], ok.Transactions.Select(t => t.Amount));
+
+        var bad = TransactionFileParser.Parse(Table(headers,
+            ["13/10/2026", "a", "100.00 CR", ""], ["14/10/2026", "b", "", "50.00 DR"]), null);
+        Assert.Equal(["Debit", "Credit"], bad.Errors.Select(e => e.Column));
     }
 
     [Fact]

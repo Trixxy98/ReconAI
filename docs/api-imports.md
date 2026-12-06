@@ -42,8 +42,12 @@ If any row fails, **nothing is imported** and the response lists every problem (
 
 - **Date format** is detected for the whole column. If two formats fit but give different dates
   (`05/07/2026`), the file is rejected until `dateFormat` is set. The system never guesses.
-- **Amounts:** `1234.56`, `1,234.56` or `-1234.56`, max 2 decimals. Exactly one of money-in/money-out
-  per row. Zero is rejected.
+- **Amounts:** max 2 decimals. Accepted forms: `1,234.56`, `-1234.56`, `1234.56-`, `(1,234.56)`,
+  `RM1,234.56`, `MYR 1234.56`, `1,234.56 DR` (out), `1,234.56 CR` (in). Contradictions such as `-100 CR`
+  are rejected. In split columns a DR/CR marker must agree with the column (`100 CR` in *Debit* fails).
+  Exactly one of money-in/money-out per row. Zero is rejected.
+- **Normalisation:** each row also stores a normalised description and reference; see
+  [`normalization.md`](normalization.md).
 - **Running balance:** when a balance column exists, `balance[n] = balance[n-1] + amount[n]` must hold.
   A break means a missing or altered row.
 - **Same file twice** into the same account and source → `409` with `existingBatchId`.

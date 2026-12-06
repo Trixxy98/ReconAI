@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using ReconAI.Application.Abstractions;
+using ReconAI.Application.Normalization;
 using ReconAI.Domain.Entities;
 using ReconAI.Domain.Enums;
 
@@ -115,6 +116,8 @@ public sealed class ImportService(
         tx.TransactionDate = p.Date;
         tx.Amount = p.Amount;
         tx.Reference = p.Reference;
+        tx.NormalizedDescription = TextNormalizer.NormalizeDescription(p.Description);
+        tx.NormalizedReference = TextNormalizer.NormalizeReference(p.Reference, p.Description);
         return tx;
     }
 

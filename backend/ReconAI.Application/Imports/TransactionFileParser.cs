@@ -104,8 +104,19 @@ public static class TransactionFileParser
         var outText = cell(row, m.MoneyOut);
         decimal moneyIn = 0, moneyOut = 0;
         var ok = true;
-        if (inText.Length > 0 && !AmountParser.TryParse(inText, out moneyIn)) { fail(m.MoneyIn, $"'{inText}' is not a valid amount (max 2 decimal places)."); ok = false; }
-        if (outText.Length > 0 && !AmountParser.TryParse(outText, out moneyOut)) { fail(m.MoneyOut, $"'{outText}' is not a valid amount (max 2 decimal places)."); ok = false; }
+
+        // A split column already says the direction. A DR/CR marker may repeat it, but must not contradict it.
+        if (inText.Length > 0)
+        {
+            if (!AmountParser.TryParse(inText, out moneyIn, out var marker)) { fail(m.MoneyIn, $"'{inText}' is not a valid amount (max 2 decimal places)."); ok = false; }
+            else if (marker == AmountMarker.Debit) { fail(m.MoneyIn, $"'{inText}' is marked DR but sits in the money-in column."); ok = false; }
+        }
+        if (outText.Length > 0)
+        {
+            if (!AmountParser.TryParse(outText, out moneyOut, out var marker)) { fail(m.MoneyOut, $"'{outText}' is not a valid amount (max 2 decimal places)."); ok = false; }
+            else if (marker == AmountMarker.Credit) { fail(m.MoneyOut, $"'{outText}' is marked CR but sits in the money-out column."); ok = false; }
+            else if (marker == AmountMarker.Debit) moneyOut = -moneyOut; // "100.00 DR" in a Debit column = 100 out
+        }
         if (!ok) return null;
 
         if (moneyIn < 0 || moneyOut < 0) { fail(null, "Money-in and money-out values must not be negative."); return null; }
