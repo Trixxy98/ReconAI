@@ -55,10 +55,26 @@ public sealed record ParseResult(
     public bool IsValid => Errors.Count == 0;
 }
 
-public sealed record ImportCommand(
-    Guid BankAccountId, TransactionSource Source, string FileName, Stream Content, ColumnMapping? Mapping);
+/// <summary>What to do with rows that are already in the account from an earlier, different file.</summary>
+public enum OverlapMode
+{
+    /// <summary>Default: import nothing and list the overlapping rows.</summary>
+    Reject,
+    /// <summary>Import only the rows that are not already there.</summary>
+    Skip,
+}
 
-public enum ImportOutcomeKind { Imported, Rejected, BankAccountNotFound, AlreadyImported, UnsupportedFile }
+public sealed record ImportCommand(
+    Guid BankAccountId, TransactionSource Source, string FileName, Stream Content, ColumnMapping? Mapping,
+    OverlapMode OverlapMode = OverlapMode.Reject);
+
+public enum ImportOutcomeKind { Imported, Rejected, BankAccountNotFound, AlreadyImported, Overlap, UnsupportedFile }
+
+/// <summary>A row in the uploaded file that matches an already-imported transaction.</summary>
+public sealed record OverlappingRow(int Row, DateOnly Date, decimal Amount, string Description, Guid ExistingTransactionId);
+
+/// <summary>Non-blocking findings worth a human look, e.g. identical rows within one file.</summary>
+public sealed record ImportWarning(string Code, string Message, IReadOnlyList<int> Rows);
 
 public sealed record ImportSummary(
     Guid BatchId,
@@ -70,7 +86,9 @@ public sealed record ImportSummary(
     DateOnly PeriodEnd,
     decimal TotalMoneyIn,
     decimal TotalMoneyOut,
-    ColumnMapping Mapping);
+    ColumnMapping Mapping,
+    int SkippedOverlapCount,
+    IReadOnlyList<ImportWarning> Warnings);
 
 public sealed record ImportOutcome(
     ImportOutcomeKind Kind,
@@ -78,4 +96,7 @@ public sealed record ImportOutcome(
     IReadOnlyList<ImportError>? Errors = null,
     int TotalErrorCount = 0,
     Guid? ExistingBatchId = null,
-    string? Message = null);
+    string? Message = null,
+    IReadOnlyList<OverlappingRow>? OverlappingRows = null,
+    int OverlapCount = 0,
+    int NewRowCount = 0);

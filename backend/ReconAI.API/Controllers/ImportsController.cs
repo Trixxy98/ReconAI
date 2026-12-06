@@ -24,10 +24,12 @@ public class ImportsController(ImportService imports, IAppDbContext db) : Contro
         public Guid BankAccountId { get; set; }
         /// <summary>Optional JSON ColumnMapping, e.g. {"dateFormat":"dd/MM/yyyy","moneyIn":"Credit"}.</summary>
         public string? Mapping { get; set; }
+        /// <summary>Reject (default) or Skip rows that are already in the account from an earlier file.</summary>
+        public OverlapMode OverlapMode { get; set; } = OverlapMode.Reject;
     }
 
     public sealed record ImportBatchDto(
-        Guid Id, Guid BankAccountId, TransactionSource Source, string FileName, int RowCount,
+        Guid Id, Guid BankAccountId, TransactionSource Source, string FileName, int RowCount, int SkippedRowCount,
         DateOnly? PeriodStart, DateOnly? PeriodEnd, ImportStatus Status, DateTimeOffset CreatedAt);
 
     [HttpPost("bank-statement")]
@@ -49,7 +51,7 @@ public class ImportsController(ImportService imports, IAppDbContext db) : Contro
         await db.ImportBatches.AsNoTracking()
             .Where(b => bankAccountId == null || b.BankAccountId == bankAccountId)
             .OrderByDescending(b => b.CreatedAt)
-            .Select(b => new ImportBatchDto(b.Id, b.BankAccountId, b.Source, b.FileName, b.RowCount,
+            .Select(b => new ImportBatchDto(b.Id, b.BankAccountId, b.Source, b.FileName, b.RowCount, b.SkippedRowCount,
                 b.PeriodStart, b.PeriodEnd, b.Status, b.CreatedAt))
             .ToListAsync(ct);
 
@@ -67,7 +69,7 @@ public class ImportsController(ImportService imports, IAppDbContext db) : Contro
 
         await using var stream = form.File.OpenReadStream();
         var outcome = await imports.ImportAsync(
-            new ImportCommand(form.BankAccountId, source, form.File.FileName, stream, mapping), ct);
+            new ImportCommand(form.BankAccountId, source, form.File.FileName, stream, mapping, form.OverlapMode), ct);
 
         return outcome.Kind switch
         {
@@ -77,7 +79,16 @@ public class ImportsController(ImportService imports, IAppDbContext db) : Contro
             ImportOutcomeKind.AlreadyImported => Conflict(new ProblemDetails
             {
                 Status = StatusCodes.Status409Conflict, Title = outcome.Message,
-                Extensions = { ["existingBatchId"] = outcome.ExistingBatchId },
+                Extensions = { ["code"] = "already_imported", ["existingBatchId"] = outcome.ExistingBatchId },
+            }),
+            ImportOutcomeKind.Overlap => Conflict(new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict, Title = outcome.Message,
+                Extensions =
+                {
+                    ["code"] = "overlap", ["overlapCount"] = outcome.OverlapCount, ["newRowCount"] = outcome.NewRowCount,
+                    ["overlappingRows"] = outcome.OverlappingRows,
+                },
             }),
             _ => UnprocessableEntity(new ProblemDetails
             {

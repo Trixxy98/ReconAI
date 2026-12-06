@@ -11,6 +11,8 @@ public class ImportBatch : Entity, ITenantOwned
     public required string FileName { get; set; }
     public required string FileHash { get; set; }
     public int RowCount { get; set; }
+    /// <summary>Rows in the file that were already imported (overlapping statement) and were skipped.</summary>
+    public int SkippedRowCount { get; set; }
     public ImportStatus Status { get; set; } = ImportStatus.Pending;
     public string? ErrorMessage { get; set; }
     public Guid ImportedByUserId { get; set; }

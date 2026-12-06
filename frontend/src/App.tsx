@@ -3,6 +3,8 @@ import { Layout } from './components/Layout'
 import { AuthProvider, useAuth } from './features/auth/AuthContext'
 import { LoginPage } from './features/auth/LoginPage'
 import { DashboardPage } from './features/dashboard/DashboardPage'
+import { ImportsPage } from './features/imports/ImportsPage'
+import { TransactionsPage } from './features/transactions/TransactionsPage'
 import { AuditPage } from './pages/AuditPage'
 
 function RequireAuth() {
@@ -19,6 +21,8 @@ export default function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route element={<RequireAuth />}>
             <Route path="/" element={<DashboardPage />} />
+            <Route path="/imports" element={<ImportsPage />} />
+            <Route path="/transactions" element={<TransactionsPage />} />
             <Route path="/audit" element={<AuditPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

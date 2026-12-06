@@ -3,7 +3,7 @@
 | Week | Scope | Status |
 |---|---|---|
 | 1 | Monorepo, Docker Compose, schema + migration, JWT auth, roles, tenant isolation, audit, skeleton AI service, React login/dashboard | ✅ Done |
-| 2 | **Synthetic dataset generator + ground truth**, bank/cashbook CSV/XLSX import, validation, normalisation, duplicate-import detection | 🚧 In progress |
+| 2 | **Synthetic dataset generator + ground truth**, bank/cashbook CSV/XLSX import, validation, normalisation, duplicate-import detection | ✅ Done |
 | 3 | Matching rules 1–5, unmatched list, results dashboard → **M1** | |
 | 4 | Document upload → MinIO, extraction, chunking, embeddings, pgvector. **Choose embedding model** | |
 | 5 | Hybrid retrieval, reranking, context assembly, LLM integration | |
@@ -24,4 +24,6 @@ Work proceeds one day at a time, with a review after each day.
 | 2 | Ground-truth export (per-row labels + expected match pairs) and dataset summary | ✅ Done |
 | 3 | Backend import endpoints: CSV/XLSX upload, column mapping, validation, import batches | ✅ Done |
 | 4 | Normalisation of descriptions and references for matching; more amount formats (RM prefix, DR/CR, brackets) | ✅ Done |
-| 5 | Overlapping-statement / duplicate-row detection + import and transaction pages in the frontend | ⏭ Next |
+| 5 | Overlapping-statement / duplicate-row detection + import and transaction pages in the frontend | ✅ Done |
+
+Week 3 (matching engine) gets its own daily breakdown when it starts.

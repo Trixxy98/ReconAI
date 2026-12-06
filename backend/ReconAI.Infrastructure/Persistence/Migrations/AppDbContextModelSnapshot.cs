@@ -527,6 +527,10 @@ namespace ReconAI.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("row_count");
 
+                    b.Property<int>("SkippedRowCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("skipped_row_count");
+
                     b.Property<string>("Source")
                         .IsRequired()
                         .HasMaxLength(40)

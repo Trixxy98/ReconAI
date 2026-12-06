@@ -1,4 +1,16 @@
-import type { AuditLogEntry, BankAccount, LoginResponse, UserInfo } from '../types/api'
+import type {
+  AuditLogEntry,
+  BankAccount,
+  ColumnMapping,
+  ImportBatch,
+  ImportResult,
+  LoginResponse,
+  OverlapMode,
+  TransactionFilter,
+  TransactionPage,
+  TransactionSource,
+  UserInfo,
+} from '../types/api'
 
 const TOKEN_KEY = 'reconai.token'
 
@@ -10,9 +22,12 @@ export const tokenStore = {
 
 export class ApiError extends Error {
   readonly status: number
-  constructor(status: number, message: string) {
+  /** Parsed problem-details body, when the server sent one. */
+  readonly body: Record<string, unknown> | null
+  constructor(status: number, message: string, body: Record<string, unknown> | null = null) {
     super(message)
     this.status = status
+    this.body = body
   }
 }
 
@@ -30,16 +45,55 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(`/api/v1${path}`, { ...init, headers })
   if (res.status === 401 && token) onUnauthorized()
   if (!res.ok) {
-    let message = res.statusText
+    let body: Record<string, unknown> | null = null
     try {
-      const problem = await res.json()
-      message = problem.title ?? message
+      body = await res.json()
     } catch {
       /* non-JSON error body */
     }
-    throw new ApiError(res.status, message)
+    throw new ApiError(res.status, (body?.title as string) ?? res.statusText, body)
   }
   return res.status === 204 ? (undefined as T) : res.json()
+}
+
+function query(params: object): string {
+  const q = new URLSearchParams()
+  for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null && v !== '') q.set(k, String(v))
+  const s = q.toString()
+  return s ? `?${s}` : ''
+}
+
+async function uploadImport(
+  source: TransactionSource,
+  bankAccountId: string,
+  file: File,
+  options: { mapping?: ColumnMapping; overlapMode?: OverlapMode } = {},
+): Promise<ImportResult> {
+  const form = new FormData()
+  form.append('bankAccountId', bankAccountId)
+  form.append('file', file)
+  if (options.mapping) form.append('mapping', JSON.stringify(options.mapping))
+  if (options.overlapMode) form.append('overlapMode', options.overlapMode)
+
+  const path = source === 'Bank' ? '/imports/bank-statement' : '/imports/cashbook'
+  try {
+    return { kind: 'imported', summary: await request(path, { method: 'POST', body: form }) }
+  } catch (e) {
+    if (!(e instanceof ApiError)) throw e
+    const b = e.body ?? {}
+    if (e.status === 422)
+      return { kind: 'rejected', title: e.message, errors: (b.errors as never) ?? [], totalErrorCount: (b.totalErrorCount as number) ?? 0 }
+    if (e.status === 409 && b.code === 'overlap')
+      return {
+        kind: 'overlap',
+        title: e.message,
+        overlapCount: b.overlapCount as number,
+        newRowCount: b.newRowCount as number,
+        overlappingRows: (b.overlappingRows as never) ?? [],
+      }
+    if (e.status === 409) return { kind: 'already_imported', title: e.message }
+    return { kind: 'failed', title: e.message }
+  }
 }
 
 export const api = {
@@ -48,4 +102,8 @@ export const api = {
   me: () => request<UserInfo>('/auth/me'),
   bankAccounts: () => request<BankAccount[]>('/bank-accounts'),
   auditLogs: (take = 20) => request<AuditLogEntry[]>(`/audit-logs?take=${take}`),
+  importBatches: (bankAccountId?: string) => request<ImportBatch[]>(`/imports${query({ bankAccountId })}`),
+  uploadImport,
+  transactions: (source: TransactionSource, filter: TransactionFilter) =>
+    request<TransactionPage>(`/transactions/${source === 'Bank' ? 'bank' : 'cashbook'}${query(filter)}`),
 }

@@ -4,6 +4,8 @@ import { roleLabels } from '../types/api'
 
 const nav = [
   { to: '/', label: 'Dashboard' },
+  { to: '/imports', label: 'Import' },
+  { to: '/transactions', label: 'Transactions' },
   { to: '/audit', label: 'Audit log' },
 ]
 

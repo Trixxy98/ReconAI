@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using ReconAI.Application.Auth;
 using ReconAI.Application.Imports;
+using ReconAI.Application.Transactions;
 
 namespace ReconAI.Application;
 
@@ -10,6 +11,7 @@ public static class DependencyInjection
     {
         services.AddScoped<AuthService>();
         services.AddScoped<ImportService>();
+        services.AddScoped<TransactionQueryService>();
         return services;
     }
 }

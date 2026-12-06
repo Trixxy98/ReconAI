@@ -57,8 +57,37 @@ If any row fails, **nothing is imported** and the response lists every problem (
 
 | Status | When |
 |---|---|
-| 201 | Imported: batch id, row count, period, totals in/out, mapping used |
+| 201 | Imported: batch id, row count, period, totals in/out, mapping used, `skippedOverlapCount`, `warnings[]` |
 | 404 | Bank account not found (or belongs to another organisation) |
-| 409 | This exact file was already imported |
+| 409 `code: already_imported` | This exact file (same SHA-256) was already imported; `existingBatchId` |
+| 409 `code: overlap` | Some rows are already in the account from another file; `overlapCount`, `newRowCount`, `overlappingRows[]` (first 100). Nothing saved |
 | 415 | Not .csv/.xlsx, or unreadable |
 | 422 | Rejected: `errors[]` with `row`, `column`, `message`; nothing was saved |
+
+## Overlapping statements
+
+Banks often re-issue a few days of the previous period. A row counts as **already imported** when the
+account already holds a row of the same source with the same date, amount, description (case and
+spacing ignored) and normalised reference. Counting is per occurrence: if the account has one
+`SERVICE CHG 10.00` on a day and the file has two, one is new.
+
+| `overlapMode` form field | Behaviour |
+|---|---|
+| `Reject` (default) | Any overlap → 409 `overlap`, nothing saved |
+| `Skip` | Import only the new rows; the batch records `skippedRowCount`. If no row is new → 409 |
+
+Every decision is audited (`ImportOverlapRejected` or `Imported` with `SkippedRowCount`).
+
+## Warnings (never block an import)
+
+| Code | Meaning |
+|---|---|
+| `DUPLICATE_ROWS` | Identical rows inside the file, e.g. a cashbook payment posted twice. All 68 seeded duplicate postings are flagged. Max 100 warnings |
+| `PERIOD_OVERLAP` | The file's period overlaps earlier imports (named). Identical rows were not imported twice |
+
+## Browsing transactions
+
+`GET /api/v1/transactions/bank` and `/cashbook` take `bankAccountId` (required), `from`, `to`
+(`yyyy-MM-dd`), `search` (description or reference, case-insensitive), `page`, `pageSize` (max 200).
+They return `items[]`, `total`, and `totalMoneyIn`/`totalMoneyOut` for the whole filtered set, computed in
+the database. Any role can read.

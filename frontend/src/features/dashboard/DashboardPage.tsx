@@ -8,7 +8,7 @@ export function DashboardPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold">Dashboard</h1>
-        <p className="text-sm text-slate-500">Imports and reconciliation runs arrive in weeks 2–3.</p>
+        <p className="text-sm text-slate-500">Reconciliation runs arrive in week 3. Import files and browse transactions from the menu.</p>
       </div>
       <section className="rounded-xl border border-slate-200 bg-white">
         <h2 className="border-b border-slate-200 px-5 py-3 font-semibold">Bank accounts</h2>
