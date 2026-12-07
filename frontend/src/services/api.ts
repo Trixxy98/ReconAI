@@ -2,10 +2,16 @@ import type {
   AuditLogEntry,
   BankAccount,
   ColumnMapping,
+  ExceptionFilter,
+  ExceptionReport,
   ImportBatch,
   ImportResult,
   LoginResponse,
+  Match,
+  MatchFilter,
   OverlapMode,
+  Paged,
+  RunSummary,
   TransactionFilter,
   TransactionPage,
   TransactionSource,
@@ -106,4 +112,14 @@ export const api = {
   uploadImport,
   transactions: (source: TransactionSource, filter: TransactionFilter) =>
     request<TransactionPage>(`/transactions/${source === 'Bank' ? 'bank' : 'cashbook'}${query(filter)}`),
+  runs: (bankAccountId?: string) => request<RunSummary[]>(`/reconciliation-runs${query({ bankAccountId })}`),
+  run: (id: string) => request<RunSummary>(`/reconciliation-runs/${id}`),
+  startRun: (bankAccountId: string, periodStart: string, periodEnd: string) =>
+    request<RunSummary>('/reconciliation-runs', {
+      method: 'POST',
+      body: JSON.stringify({ bankAccountId, periodStart, periodEnd }),
+    }),
+  runMatches: (id: string, filter: MatchFilter) => request<Paged<Match>>(`/reconciliation-runs/${id}/matches${query(filter)}`),
+  runExceptions: (id: string, filter: ExceptionFilter) =>
+    request<ExceptionReport>(`/reconciliation-runs/${id}/exceptions${query(filter)}`),
 }

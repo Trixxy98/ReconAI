@@ -6,6 +6,7 @@ const nav = [
   { to: '/', label: 'Dashboard' },
   { to: '/imports', label: 'Import' },
   { to: '/transactions', label: 'Transactions' },
+  { to: '/reconciliation', label: 'Reconciliation' },
   { to: '/audit', label: 'Audit log' },
 ]
 
@@ -19,7 +20,7 @@ export function Layout() {
             <span className="text-lg font-bold text-slate-900">ReconAI</span>
             <nav className="flex gap-4 text-sm">
               {nav.map((n) => (
-                <NavLink key={n.to} to={n.to} end
+                <NavLink key={n.to} to={n.to} end={n.to === '/'}
                   className={({ isActive }) => (isActive ? 'font-semibold text-teal-700' : 'text-slate-600 hover:text-slate-900')}>
                   {n.label}
                 </NavLink>

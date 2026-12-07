@@ -142,3 +142,123 @@ export interface TransactionFilter {
   page?: number
   pageSize?: number
 }
+
+export type RunStatus = 'Pending' | 'Running' | 'Completed' | 'Failed' | 'Superseded'
+export type MatchStatus = 'Suggested' | 'Matched' | 'Rejected' | 'Superseded'
+export type MatchMethod =
+  | 'ExactAmountExactReference'
+  | 'ExactAmountExactDate'
+  | 'ExactAmountSimilarDescription'
+  | 'ExactAmountDateTolerance'
+  | 'SimilarReferenceAmountDate'
+  | 'Manual'
+export type ExceptionType =
+  | 'BankCharge'
+  | 'MissingLedgerEntry'
+  | 'AmountMismatch'
+  | 'DuplicatePosting'
+  | 'OutstandingCheque'
+  | 'DepositInTransit'
+  | 'Unexplained'
+
+export interface RunSummary {
+  id: string
+  bankAccountId: string
+  periodStart: string
+  periodEnd: string
+  status: RunStatus
+  createdAt: string
+  completedAt: string | null
+  engineVersion: number
+  bankTransactions: number
+  cashbookTransactions: number
+  suggested: number
+  ambiguous: number
+  matched: number
+  rejected: number
+  superseded: number
+  unmatchedBank: number
+  unmatchedCashbook: number
+  unmatchedBankAmount: number
+  unmatchedCashbookAmount: number
+  byRule: { method: MatchMethod; count: number }[]
+}
+
+export interface MatchEvidence {
+  dateDiffDays: number
+  referenceEqual: boolean
+  referenceSimilar: boolean
+  referenceConflict: boolean
+  descriptionSimilarity: number
+}
+
+export interface MatchSide {
+  id: string
+  sourceRowNumber: number | null
+  date: string
+  amount: number
+  description: string
+  reference: string | null
+  voucherNo: string | null
+}
+
+export interface Match {
+  id: string
+  status: MatchStatus
+  method: MatchMethod
+  score: number
+  isAmbiguous: boolean
+  competingCandidates: number
+  evidence: MatchEvidence | null
+  bank: MatchSide
+  cashbook: MatchSide
+}
+
+export interface Paged<T> {
+  items: T[]
+  total: number
+  page: number
+  pageSize: number
+}
+
+export interface MatchFilter {
+  status?: MatchStatus
+  method?: MatchMethod
+  ambiguous?: boolean
+  page?: number
+  pageSize?: number
+}
+
+export interface ExceptionItem {
+  side: TransactionSource
+  transactionId: string
+  sourceRowNumber: number | null
+  date: string
+  amount: number
+  description: string
+  reference: string | null
+  voucherNo: string | null
+  type: ExceptionType
+  reason: string
+  counterpartId: string | null
+  counterpartRowNumber: number | null
+  amountDifference: number | null
+}
+
+export interface ExceptionCount {
+  side: TransactionSource
+  type: ExceptionType
+  count: number
+  amount: number
+}
+
+export interface ExceptionReport extends Paged<ExceptionItem> {
+  counts: ExceptionCount[]
+}
+
+export interface ExceptionFilter {
+  side?: TransactionSource
+  type?: ExceptionType
+  page?: number
+  pageSize?: number
+}

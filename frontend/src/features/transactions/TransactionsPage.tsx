@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { BankAccountSelect } from '../../components/BankAccountSelect'
+import { Pager } from '../../components/Pager'
 import { useApi } from '../../hooks/useApi'
 import { api } from '../../services/api'
 import type { TransactionSource } from '../../types/api'
@@ -39,9 +40,6 @@ export function TransactionsPage() {
     [accountId, source, from, to, search, page],
   )
 
-  const first = data && data.total > 0 ? (data.page - 1) * data.pageSize + 1 : 0
-  const last = data ? Math.min(data.page * data.pageSize, data.total) : 0
-  const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1
 
   return (
     <div className="space-y-6">
@@ -113,18 +111,7 @@ export function TransactionsPage() {
             </tbody>
           </table>
         )}
-        {data && data.total > 0 && (
-          <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3 text-sm">
-            <span className="text-slate-500">{first.toLocaleString()}–{last.toLocaleString()} of {data.total.toLocaleString()}</span>
-            <div className="flex gap-2">
-              <button onClick={() => setPage((p) => p - 1)} disabled={page <= 1}
-                className="rounded-md border border-slate-300 px-3 py-1 disabled:opacity-40">Previous</button>
-              <span className="px-2 py-1 text-slate-500">Page {page} of {pages}</span>
-              <button onClick={() => setPage((p) => p + 1)} disabled={page >= pages}
-                className="rounded-md border border-slate-300 px-3 py-1 disabled:opacity-40">Next</button>
-            </div>
-          </div>
-        )}
+        {data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={setPage} />}
       </section>
     </div>
   )

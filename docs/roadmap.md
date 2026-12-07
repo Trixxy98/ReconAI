@@ -38,5 +38,5 @@ unmatched-detection recall ≥ 95%, all measured against `datasets/ground-truth`
 | 1 | Matching engine: rules 1–5 (section 12), scoring, one-to-one assignment, ambiguity flag; evaluation test against ground truth | ✅ Done |
 | 2 | Reconciliation runs: persist suggestions, `POST /reconciliation-runs`, run summary, audit | ✅ Done |
 | 3 | Exceptions: unmatched list with classification (bank charge, missing ledger entry, outstanding cheque, deposit in transit, duplicate posting, amount mismatch) | ✅ Done |
-| 4 | Frontend: start a run, review suggestions (rule, score, evidence), unmatched list | ⏭ Next |
-| 5 | Results dashboard (database totals) and evaluation report → **M1** | |
+| 4 | Frontend: start a run, review suggestions (rule, score, evidence), unmatched list | ✅ Done |
+| 5 | Results dashboard (database totals) and evaluation report → **M1** | ⏭ Next |
