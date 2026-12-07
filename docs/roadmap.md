@@ -4,7 +4,7 @@
 |---|---|---|
 | 1 | Monorepo, Docker Compose, schema + migration, JWT auth, roles, tenant isolation, audit, skeleton AI service, React login/dashboard | ✅ Done |
 | 2 | **Synthetic dataset generator + ground truth**, bank/cashbook CSV/XLSX import, validation, normalisation, duplicate-import detection | ✅ Done |
-| 3 | Matching rules 1–5, unmatched list, results dashboard → **M1** | |
+| 3 | Matching rules 1–5, unmatched list, results dashboard → **M1** | 🚧 In progress |
 | 4 | Document upload → MinIO, extraction, chunking, embeddings, pgvector. **Choose embedding model** | |
 | 5 | Hybrid retrieval, reranking, context assembly, LLM integration | |
 | 6 | Unmatched → RAG investigation, citations, uncertainty → **M2** | |
@@ -27,3 +27,16 @@ Work proceeds one day at a time, with a review after each day.
 | 5 | Overlapping-statement / duplicate-row detection + import and transaction pages in the frontend | ✅ Done |
 
 Week 3 (matching engine) gets its own daily breakdown when it starts.
+
+## Week 3: daily breakdown
+
+Targets from proposal section 13: matching precision ≥ 98%, recall ≥ 90%, false-positive rate ≤ 2%,
+unmatched-detection recall ≥ 95%, all measured against `datasets/ground-truth`.
+
+| Day | Task | Status |
+|---|---|---|
+| 1 | Matching engine: rules 1–5 (section 12), scoring, one-to-one assignment, ambiguity flag; evaluation test against ground truth | ✅ Done |
+| 2 | Reconciliation runs: persist suggestions, `POST /reconciliation-runs`, run summary, audit | ⏭ Next |
+| 3 | Exceptions: unmatched list with classification (bank charge, missing ledger entry, outstanding cheque, deposit in transit, duplicate posting, amount mismatch) | |
+| 4 | Frontend: start a run, review suggestions (rule, score, evidence), unmatched list | |
+| 5 | Results dashboard (database totals) and evaluation report → **M1** | |
