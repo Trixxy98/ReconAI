@@ -156,4 +156,32 @@ public class ReconciliationServiceTests
 
         Assert.Null(await h.Runs.MatchesAsync(Guid.NewGuid(), new MatchFilter(), default));
     }
+
+    [Fact]
+    public async Task Exceptions_explain_every_unmatched_transaction_and_follow_reviews()
+    {
+        var h = await NewHost();
+        var s = (await Run(h, Jul1, Dec31)).Summary!;
+
+        var report = (await h.Runs.ExceptionsAsync(s.Id, new ExceptionFilter(PageSize: 10), null, default))!;
+        Assert.Equal(s.UnmatchedBank, report.Counts.Where(c => c.Side == TransactionSource.Bank).Sum(c => c.Count));
+        Assert.Equal(s.UnmatchedCashbook, report.Counts.Where(c => c.Side == TransactionSource.Cashbook).Sum(c => c.Count));
+        Assert.Equal(s.UnmatchedBankAmount, report.Counts.Where(c => c.Side == TransactionSource.Bank).Sum(c => c.Amount));
+        Assert.Equal(211, report.Counts.Single(c => c.Type == ExceptionType.BankCharge).Count);
+        Assert.Equal(s.UnmatchedBank + s.UnmatchedCashbook, report.Total);
+
+        var mismatches = (await h.Runs.ExceptionsAsync(s.Id,
+            new ExceptionFilter(TransactionSource.Bank, ExceptionType.AmountMismatch, PageSize: 200), null, default))!;
+        Assert.Equal(101, mismatches.Total);
+        Assert.All(mismatches.Items, i => Assert.NotNull(i.CounterpartRowNumber));
+
+        // A manager rejects a suggested pair: both sides become exceptions on the next read.
+        var rejected = await h.Db.ReconciliationMatches.FirstAsync(m => m.RunId == s.Id);
+        rejected.Status = MatchStatus.Rejected;
+        await h.Db.SaveChangesAsync();
+        var after = (await h.Runs.ExceptionsAsync(s.Id, new ExceptionFilter(), null, default))!;
+        Assert.Equal(report.Total + 2, after.Total);
+
+        Assert.Null(await h.Runs.ExceptionsAsync(Guid.NewGuid(), new ExceptionFilter(), null, default));
+    }
 }

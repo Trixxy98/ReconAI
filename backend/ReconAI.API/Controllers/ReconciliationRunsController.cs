@@ -46,4 +46,10 @@ public class ReconciliationRunsController(ReconciliationService runs) : Controll
     public async Task<ActionResult<MatchPage>> Matches(Guid id, [FromQuery] MatchStatus? status, [FromQuery] MatchMethod? method,
         [FromQuery] bool? ambiguous, [FromQuery] int page = 1, [FromQuery] int pageSize = 50, CancellationToken ct = default) =>
         await runs.MatchesAsync(id, new MatchFilter(status, method, ambiguous, page, pageSize), ct) is { } p ? p : NotFound();
+
+    /// <summary>Unmatched transactions with a deterministic explanation. Labels are a starting point for investigation.</summary>
+    [HttpGet("{id:guid}/exceptions")]
+    public async Task<ActionResult<ExceptionReport>> Exceptions(Guid id, [FromQuery] TransactionSource? side,
+        [FromQuery] ExceptionType? type, [FromQuery] int page = 1, [FromQuery] int pageSize = 50, CancellationToken ct = default) =>
+        await runs.ExceptionsAsync(id, new ExceptionFilter(side, type, page, pageSize), null, ct) is { } r ? r : NotFound();
 }

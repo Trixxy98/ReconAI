@@ -37,6 +37,19 @@ public sealed record MatchPage(IReadOnlyList<MatchDto> Items, int Total, int Pag
 
 public sealed record MatchFilter(MatchStatus? Status = null, MatchMethod? Method = null, bool? Ambiguous = null, int Page = 1, int PageSize = 50);
 
+public sealed record ExceptionItem(
+    TransactionSource Side, Guid TransactionId, int? SourceRowNumber, DateOnly Date, decimal Amount, string Description,
+    string? Reference, string? VoucherNo, ExceptionType Type, string Reason,
+    Guid? CounterpartId, int? CounterpartRowNumber, decimal? AmountDifference);
+
+public sealed record ExceptionCount(TransactionSource Side, ExceptionType Type, int Count, decimal Amount);
+
+/// <summary>Counts cover every exception in the run; Items is one page of the filtered list.</summary>
+public sealed record ExceptionReport(
+    IReadOnlyList<ExceptionCount> Counts, IReadOnlyList<ExceptionItem> Items, int Total, int Page, int PageSize);
+
+public sealed record ExceptionFilter(TransactionSource? Side = null, ExceptionType? Type = null, int Page = 1, int PageSize = 50);
+
 public sealed class ReconciliationService(IAppDbContext db, IAuditLogger audit, ICurrentUser currentUser)
 {
     public const int MaxPeriodDays = 366;
@@ -217,5 +230,62 @@ public sealed class ReconciliationService(IAppDbContext db, IAuditLogger audit, 
                 new MatchSide(x.c.Id, x.c.SourceRowNumber, x.c.TransactionDate, x.c.Amount, x.c.Description, x.c.Reference, x.c.VoucherNo)))
             .ToList();
         return new MatchPage(items, await q.CountAsync(ct), page, size);
+    }
+
+    /// <summary>
+    /// Unmatched transactions of a run, each with a deterministic explanation. Computed at read time from the
+    /// current state, so a pair confirmed or rejected after the run is reflected immediately.
+    /// </summary>
+    public async Task<ExceptionReport?> ExceptionsAsync(Guid runId, ExceptionFilter f, ExceptionOptions? options, CancellationToken ct)
+    {
+        var o = options ?? ExceptionOptions.Default;
+        var run = await db.ReconciliationRuns.AsNoTracking().FirstOrDefaultAsync(r => r.Id == runId, ct);
+        if (run is null) return null;
+
+        // Counterparts and duplicate twins can sit just outside the period.
+        var from = run.PeriodStart.AddDays(-o.CounterpartToleranceDays);
+        var to = run.PeriodEnd.AddDays(o.CounterpartToleranceDays);
+        var bank = await db.BankTransactions.AsNoTracking()
+            .Where(t => t.BankAccountId == run.BankAccountId && t.TransactionDate >= from && t.TransactionDate <= to)
+            .ToListAsync(ct);
+        var cash = await db.CashbookTransactions.AsNoTracking()
+            .Where(t => t.BankAccountId == run.BankAccountId && t.TransactionDate >= from && t.TransactionDate <= to)
+            .ToListAsync(ct);
+
+        var takenRows = await db.ReconciliationMatches
+            .Where(m => m.Status == MatchStatus.Matched || (m.RunId == runId && m.Status == MatchStatus.Suggested))
+            .Join(db.BankTransactions.Where(t => t.BankAccountId == run.BankAccountId),
+                m => m.BankTransactionId, t => t.Id, (m, _) => new { m.BankTransactionId, m.CashbookTransactionId })
+            .ToListAsync(ct);
+        var taken = takenRows.SelectMany(m => new[] { m.BankTransactionId, m.CashbookTransactionId }).ToHashSet();
+
+        ClassifierTx Tx(TransactionRecord t) => new(t.Id, t.TransactionDate, t.Amount, t.Description,
+            t.NormalizedDescription, t.NormalizedReference, taken.Contains(t.Id));
+        var classified = ExceptionClassifier.Classify(
+            bank.Select(Tx).ToList(), cash.Select(Tx).ToList(), run.PeriodStart, run.PeriodEnd, o);
+
+        var bankById = bank.ToDictionary(t => t.Id);
+        var cashById = cash.ToDictionary(t => t.Id);
+        TransactionRecord Find(Guid id) => bankById.TryGetValue(id, out var b) ? b : cashById[id];
+
+        var items = classified.Select(c =>
+            {
+                var t = Find(c.TransactionId);
+                var counterpartRow = c.CounterpartId is { } cid ? Find(cid).SourceRowNumber : null;
+                return new ExceptionItem(c.Side, t.Id, t.SourceRowNumber, t.TransactionDate, t.Amount, t.Description,
+                    t.Reference, (t as CashbookTransaction)?.VoucherNo, c.Type, c.Reason, c.CounterpartId, counterpartRow,
+                    c.AmountDifference);
+            })
+            .OrderBy(i => i.Side).ThenBy(i => i.Date).ThenBy(i => i.SourceRowNumber)
+            .ToList();
+
+        var counts = items.GroupBy(i => (i.Side, i.Type)).OrderBy(g => g.Key)
+            .Select(g => new ExceptionCount(g.Key.Side, g.Key.Type, g.Count(), g.Sum(i => i.Amount)))
+            .ToList();
+
+        var filtered = items.Where(i => (f.Side == null || i.Side == f.Side) && (f.Type == null || i.Type == f.Type)).ToList();
+        var page = Math.Max(1, f.Page);
+        var size = Math.Clamp(f.PageSize, 1, MaxPageSize);
+        return new ExceptionReport(counts, filtered.Skip((page - 1) * size).Take(size).ToList(), filtered.Count, page, size);
     }
 }

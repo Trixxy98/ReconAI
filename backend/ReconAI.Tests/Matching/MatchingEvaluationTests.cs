@@ -45,14 +45,14 @@ public class MatchingEvaluationTests(ITestOutputHelper output)
         var bankRow = data.Bank.ToDictionary(kv => kv.Value.Id, kv => kv.Key);
         var cashRow = data.Cashbook.ToDictionary(kv => kv.Value.Id, kv => kv.Key);
 
-        // Order inputs by a hash of the id, not by file row: ground truth was generated in file order, and
-        // tie-breaking on that order would make ambiguous picks look right by coincidence.
+        // Fixed shuffle: ground truth was generated in file order, and tie-breaking on that order would make
+        // ambiguous picks look right by coincidence.
         var result = MatchingEngine.Match(
-            data.Bank.Values.OrderBy(t => t.Id).Select(t => Input(t) with
+            SyntheticDataset.Shuffled(data.Bank).Select(t => Input(t) with
             {
                 NormalizedReference = withBankReferences ? t.NormalizedReference : null,
             }).ToList(),
-            data.Cashbook.Values.OrderBy(t => t.Id).Select(Input).ToList());
+            SyntheticDataset.Shuffled(data.Cashbook).Select(Input).ToList());
         output.WriteLine(withBankReferences ? "== full dataset" : "== bank references removed");
 
         var expected = data.ExpectedMatches.ToDictionary(m => m.BankRow);

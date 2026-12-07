@@ -53,3 +53,34 @@ Invariant (tested): `bankTransactions = suggested + confirmed elsewhere + unmatc
 
 Synthetic dataset, full period, on PostgreSQL: 4,523 suggestions (69 ambiguous), 467 bank and 379
 cashbook unmatched, about 1.4 s.
+
+## Exceptions
+
+`GET /api/v1/reconciliation-runs/{id}/exceptions?side=Bank|Cashbook&type=&page=&pageSize=` lists every
+unmatched transaction of the run with a type and a plain-English reason. `counts` covers the whole run
+(count and amount per side and type); `items` is one page of the filtered list. It is computed at read
+time, so a pair rejected after the run shows up here immediately. Code:
+`Application/Reconciliation/ExceptionClassifier.cs`.
+
+| Side | Type | Rule (first that applies) |
+|---|---|---|
+| Bank | AmountMismatch | An open cashbook entry has the same reference and direction within 7 days, but a different amount. The counterpart and the difference are returned |
+| Bank | BankCharge | Debit ≤ RM500 whose description contains a fee word (CHARGES, CHG, FEE, DUTY, COMMISSION, …) |
+| Bank | MissingLedgerEntry | Anything else: direct debits, interest, unrecorded receipts |
+| Cashbook | DuplicatePosting | Identical (date, amount, reference, description) to another cashbook entry that is matched |
+| Cashbook | AmountMismatch | Mirror of the bank rule |
+| Cashbook | OutstandingCheque | Payment with a cheque reference (`CHQ` + 6 or more digits) |
+| Cashbook | DepositInTransit | Receipt dated within 7 days of period end |
+| Cashbook | Unexplained | No rule applies; needs investigation |
+
+The classifier uses structure only: direction, size, cheque numbers, distance to period end and
+counterpart references. It never reads exception words a description may contain (the synthetic cashbook
+literally says "Deposit in transit"). A type is a starting point for the investigation in weeks 5–6, not a
+conclusion.
+
+**Measured** (`ExceptionEvaluationTests`): 845 of 845 ground-truth exceptions typed correctly, and 101 of
+101 amount mismatches linked to the right counterpart. This is an easy case: in the generator the types are
+cleanly separable (every outstanding cheque and deposit in transit falls in the last 5 days). The unit
+tests in `ExceptionClassifierTests` cover the hard edges instead: large "fee" debits, receipts worded
+"deposit in transit" in mid-period, mismatches in the wrong direction or 29 days apart, and duplicates where
+neither copy is matched.

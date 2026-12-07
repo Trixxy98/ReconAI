@@ -79,6 +79,13 @@ public sealed class SyntheticDataset
     private static int Int(string s) => int.Parse(s, CultureInfo.InvariantCulture);
     private static string? NullIfEmpty(string s) => s.Length == 0 ? null : s;
 
+    /// <summary>
+    /// A fixed pseudo-random order (by row number). Evaluations use it so that tie-breaks cannot line up with
+    /// the order ground truth was generated in, while every run of the test sees exactly the same order.
+    /// </summary>
+    public static IEnumerable<T> Shuffled<T>(IReadOnlyDictionary<int, T> rows) =>
+        rows.OrderBy(kv => (kv.Key * 2654435761L) % 4294967291L).Select(kv => kv.Value);
+
     public static string FindDatasets()
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)

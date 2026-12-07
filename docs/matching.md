@@ -34,13 +34,14 @@ sees this flag.
 
 ## Evaluation (`MatchingEvaluationTests`)
 
-Inputs are shuffled so tie-breaks cannot line up with the order the ground truth was generated in.
+Inputs are put in a fixed pseudo-random order (by row number). Tie-breaks then cannot line up with the
+order the ground truth was generated in, and every run of the test gives the same numbers.
 
 | Metric | Target | Full dataset | Bank references removed |
 |---|---|---|---|
-| Precision | ≥ 98% | 99.98% | 99.91% |
-| Recall | ≥ 90% | 99.98% | 99.89% |
-| False-positive rate | ≤ 2% | 0.02% | 0.09% |
+| Precision | ≥ 98% | 99.98% | 99.85% |
+| Recall | ≥ 90% | 99.98% | 99.82% |
+| False-positive rate | ≤ 2% | 0.02% | 0.15% |
 | Unmatched-detection recall | ≥ 95% | 99.88% | 99.76% |
 | Precision of non-ambiguous proposals | ≥ 99.9% | 100% | 100% |
 
