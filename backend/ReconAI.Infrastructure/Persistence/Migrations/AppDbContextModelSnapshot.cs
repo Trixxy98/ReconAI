@@ -703,9 +703,21 @@ namespace ReconAI.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("cashbook_transaction_id");
 
+                    b.Property<int>("CompetingCandidates")
+                        .HasColumnType("integer")
+                        .HasColumnName("competing_candidates");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
+
+                    b.Property<string>("Evidence")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("evidence");
+
+                    b.Property<bool>("IsAmbiguous")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_ambiguous");
 
                     b.Property<decimal>("MatchScore")
                         .HasPrecision(5, 4)
@@ -761,8 +773,8 @@ namespace ReconAI.Infrastructure.Persistence.Migrations
                     b.HasIndex("ReviewedByUserId")
                         .HasDatabaseName("ix_reconciliation_matches_reviewed_by_user_id");
 
-                    b.HasIndex("RunId")
-                        .HasDatabaseName("ix_reconciliation_matches_run_id");
+                    b.HasIndex("RunId", "Status")
+                        .HasDatabaseName("ix_reconciliation_matches_run_id_status");
 
                     b.ToTable("reconciliation_matches", null, t =>
                         {
@@ -793,6 +805,14 @@ namespace ReconAI.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("created_by_user_id");
 
+                    b.Property<string>("EngineOptions")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("engine_options");
+
+                    b.Property<int>("EngineVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("engine_version");
+
                     b.Property<Guid>("OrganizationId")
                         .HasColumnType("uuid")
                         .HasColumnName("organization_id");
@@ -814,11 +834,11 @@ namespace ReconAI.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_reconciliation_runs");
 
-                    b.HasIndex("BankAccountId")
-                        .HasDatabaseName("ix_reconciliation_runs_bank_account_id");
-
                     b.HasIndex("CreatedByUserId")
                         .HasDatabaseName("ix_reconciliation_runs_created_by_user_id");
+
+                    b.HasIndex("BankAccountId", "PeriodStart")
+                        .HasDatabaseName("ix_reconciliation_runs_bank_account_id_period_start");
 
                     b.ToTable("reconciliation_runs", null, t =>
                         {

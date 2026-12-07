@@ -55,6 +55,8 @@ public class ReconciliationRunConfiguration : IEntityTypeConfiguration<Reconcili
     {
         b.HasOne<BankAccount>().WithMany().HasForeignKey(x => x.BankAccountId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<User>().WithMany().HasForeignKey(x => x.CreatedByUserId).OnDelete(DeleteBehavior.Restrict);
+        b.Property(x => x.EngineOptions).HasColumnType("jsonb");
+        b.HasIndex(x => new { x.BankAccountId, x.PeriodStart });
         b.ToTable(t => t.HasCheckConstraint("ck_reconciliation_runs_period", "period_end >= period_start"));
     }
 }
@@ -65,7 +67,8 @@ public class ReconciliationMatchConfiguration : IEntityTypeConfiguration<Reconci
     {
         b.Property(x => x.MatchScore).HasPrecision(5, 4);
         b.Property(x => x.ReviewNote).HasMaxLength(2000);
-        b.HasIndex(x => x.RunId);
+        b.Property(x => x.Evidence).HasColumnType("jsonb");
+        b.HasIndex(x => new { x.RunId, x.Status });
         // A transaction may appear in at most one confirmed one-to-one match (proposal §8).
         b.HasIndex(x => x.BankTransactionId).IsUnique().HasFilter("status = 'Matched'")
             .HasDatabaseName("ux_matches_bank_tx_confirmed");

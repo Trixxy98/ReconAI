@@ -6,10 +6,12 @@ public enum TransactionSource { Bank, Cashbook }
 
 public enum ImportStatus { Pending, Completed, Failed }
 
-public enum ReconciliationRunStatus { Pending, Running, Completed, Failed }
+/// <summary>Superseded: a newer run over an overlapping period replaced this run's open suggestions.</summary>
+public enum ReconciliationRunStatus { Pending, Running, Completed, Failed, Superseded }
 
 /// <summary>Status of a bank↔cashbook pair. Kept separate from investigation status (proposal §8).</summary>
-public enum MatchStatus { Suggested, Matched, Rejected }
+/// <summary>Superseded: an unreviewed suggestion replaced by a newer run. Kept for history, never deleted.</summary>
+public enum MatchStatus { Suggested, Matched, Rejected, Superseded }
 
 public enum MatchMethod
 {

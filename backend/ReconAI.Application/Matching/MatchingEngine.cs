@@ -60,6 +60,9 @@ public sealed record MatchingResult(
 /// </summary>
 public static class MatchingEngine
 {
+    /// <summary>Bump when rules or weights change; stored on every run.</summary>
+    public const int Version = 1;
+
     // Score weights. Max total = 1.00. Kept as named constants so the reviewer-facing explanation and
     // the documentation can state exactly how a score was built.
     public const decimal AmountWeight = 0.50m;
