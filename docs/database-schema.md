@@ -11,7 +11,7 @@ Source of truth: `backend/ReconAI.Infrastructure/Persistence/Migrations/`. Names
 | bank_transactions / cashbook_transactions | Imported records | `amount numeric(18,2)`, indexes on date/amount/normalized_reference |
 | reconciliation_runs | Session over a period | check `period_end >= period_start` |
 | reconciliation_matches | Suggested/confirmed pairs | partial unique on each tx `WHERE status='Matched'`, score in [0,1] |
-| documents | Uploaded source files (MinIO key) | |
+| documents | Uploaded source files (object key in SeaweedFS) | unique `(organization_id, file_hash)` |
 | document_chunks | RAG chunks | `embedding vector(1536)` + HNSW cosine index, unique `(document_id, chunk_index)` |
 | investigations | Discrepancy investigations | |
 | investigation_evidence | Retrieved chunks per investigation | unique `(investigation_id, document_chunk_id)` |

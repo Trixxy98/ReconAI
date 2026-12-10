@@ -5,7 +5,7 @@
 | 1 | Monorepo, Docker Compose, schema + migration, JWT auth, roles, tenant isolation, audit, skeleton AI service, React login/dashboard | ✅ Done |
 | 2 | **Synthetic dataset generator + ground truth**, bank/cashbook CSV/XLSX import, validation, normalisation, duplicate-import detection | ✅ Done |
 | 3 | Matching rules 1–5, unmatched list, results dashboard → **M1** | ✅ Done |
-| 4 | Document upload → MinIO, extraction, chunking, embeddings, pgvector. **Choose embedding model** | |
+| 4 | Document upload → object storage (SeaweedFS), extraction, chunking, embeddings (bge-m3), pgvector | 🚧 In progress |
 | 5 | Hybrid retrieval, reranking, context assembly, LLM integration | |
 | 6 | Unmatched → RAG investigation, citations, uncertainty → **M2** | |
 | 7 | Approve/reject workflow, investigation status, audit coverage, permission checks | |
@@ -56,4 +56,19 @@ Open items found on the way, for later weeks:
   reference and lowers the score of correct pairs (still matched). Normalisation could drop date-like
   references.
 - The synthetic data is easier than real statements; a real-data (anonymised) evaluation is still needed.
-- Unchanged from earlier: choose a MinIO replacement and the embedding model before week 4.
+- ~~Choose a MinIO replacement and the embedding model~~: decided 2026-12-10, SeaweedFS (free,
+  self-hosted, Apache-2.0) and bge-m3 run locally (1024 dimensions, multilingual incl. Malay).
+
+## Week 4: daily breakdown
+
+Decisions: **SeaweedFS** for object storage (free and self-hosted; "S3" is only the protocol, so nothing
+is paid to a cloud provider) and **bge-m3** embeddings run inside the AI service, so document text never
+leaves the system.
+
+| Day | Task | Status |
+|---|---|---|
+| 1 | SeaweedFS in Docker Compose, storage abstraction, document upload/list/download API (validation, dedupe, tenant-scoped keys, audit) | ✅ Done |
+| 2 | AI service: text extraction (PDF, DOCX, TXT/MD) and chunking with page and section metadata | ⏭ Next |
+| 3 | bge-m3 embeddings in the AI service; migrate `document_chunks.embedding` to vector(1024) | |
+| 4 | Ingestion pipeline: backend triggers processing, status Uploaded → Processing → Ready/Failed; documents page in the frontend | |
+| 5 | Synthetic documents (policies, remittance advice, receipts tied to the dataset) and a tenant-filtered retrieval smoke test | |

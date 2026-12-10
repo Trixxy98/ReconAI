@@ -12,7 +12,10 @@ public class DocumentConfiguration : IEntityTypeConfiguration<Document>
         b.Property(x => x.StoragePath).HasMaxLength(500);
         b.Property(x => x.ContentType).HasMaxLength(100);
         b.Property(x => x.FileHash).HasMaxLength(64);
-        b.HasIndex(x => new { x.OrganizationId, x.FileHash });
+        b.Property(x => x.ProcessingError).HasMaxLength(2000);
+        // The same file is stored once per organisation (idempotent upload).
+        b.HasIndex(x => new { x.OrganizationId, x.FileHash }).IsUnique();
+        b.HasIndex(x => new { x.OrganizationId, x.DocumentType });
         b.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<User>().WithMany().HasForeignKey(x => x.UploadedByUserId).OnDelete(DeleteBehavior.Restrict);
     }

@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using ReconAI.Application.Auth;
 using ReconAI.Application.Dashboard;
+using ReconAI.Application.Documents;
 using ReconAI.Application.Imports;
 using ReconAI.Application.Reconciliation;
 using ReconAI.Application.Transactions;
@@ -16,6 +17,7 @@ public static class DependencyInjection
         services.AddScoped<TransactionQueryService>();
         services.AddScoped<ReconciliationService>();
         services.AddScoped<DashboardService>();
+        services.AddScoped<DocumentService>();
         return services;
     }
 }

@@ -18,7 +18,7 @@ namespace ReconAI.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "vector");
@@ -375,6 +375,15 @@ namespace ReconAI.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("organization_id");
 
+                    b.Property<string>("ProcessingError")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("processing_error");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size_bytes");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(40)
@@ -401,7 +410,11 @@ namespace ReconAI.Infrastructure.Persistence.Migrations
                     b.HasIndex("UploadedByUserId")
                         .HasDatabaseName("ix_documents_uploaded_by_user_id");
 
+                    b.HasIndex("OrganizationId", "DocumentType")
+                        .HasDatabaseName("ix_documents_organization_id_document_type");
+
                     b.HasIndex("OrganizationId", "FileHash")
+                        .IsUnique()
                         .HasDatabaseName("ix_documents_organization_id_file_hash");
 
                     b.ToTable("documents", (string)null);

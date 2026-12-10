@@ -52,9 +52,9 @@ cd ai-service && cp .env.example .env && uv run uvicorn app.main:app --reload --
 cd frontend && npm install && npm run dev               # http://localhost:5173 (proxies /api → :5080)
 ```
 
-> **Object storage note:** MinIO no longer publishes community images to Docker Hub or quay.io, so the
-> `minio` services sit behind `--profile storage` and are not started by default. An S3-compatible
-> replacement has to be chosen before week 4 (document upload).
+> **Object storage:** documents are stored in **SeaweedFS** (free, self-hosted, Apache-2.0) through its
+> S3-compatible API on `127.0.0.1:8333`. "S3" is only the protocol: nothing goes to a cloud provider.
+> Set `STORAGE_ACCESS_KEY` and `STORAGE_SECRET_KEY` in `.env`; the backend creates the bucket on startup.
 
 ## Synthetic data
 

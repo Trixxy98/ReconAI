@@ -1,3 +1,5 @@
+using ReconAI.Infrastructure.Storage;
+using Microsoft.Extensions.Options;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -75,6 +77,12 @@ if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
         await scope.ServiceProvider.GetRequiredService<DevDataSeeder>().SeedAsync(password);
     }
 }
+
+// --- Object storage: create the private bucket if storage is configured ------------------
+if (app.Services.GetRequiredService<IOptions<StorageOptions>>().Value.IsConfigured)
+    await app.Services.GetRequiredService<S3ObjectStorage>().EnsureBucketAsync(CancellationToken.None);
+else
+    app.Logger.LogWarning("Object storage is not configured; document upload will return 503.");
 
 app.UseExceptionHandler();
 if (app.Environment.IsDevelopment()) app.MapOpenApi();

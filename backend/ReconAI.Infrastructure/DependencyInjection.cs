@@ -7,6 +7,7 @@ using ReconAI.Infrastructure.Auditing;
 using ReconAI.Infrastructure.Imports;
 using ReconAI.Infrastructure.Persistence;
 using ReconAI.Infrastructure.Security;
+using ReconAI.Infrastructure.Storage;
 
 namespace ReconAI.Infrastructure;
 
@@ -29,6 +30,9 @@ public static class DependencyInjection
         services.AddScoped<DevDataSeeder>();
         services.AddSingleton<ITableReader, CsvTableReader>();
         services.AddSingleton<ITableReader, XlsxTableReader>();
+        services.Configure<StorageOptions>(config.GetSection(StorageOptions.Section));
+        services.AddSingleton<S3ObjectStorage>();
+        services.AddSingleton<IObjectStorage>(sp => sp.GetRequiredService<S3ObjectStorage>());
         return services;
     }
 }

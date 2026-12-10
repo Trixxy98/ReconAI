@@ -4,7 +4,7 @@
 React (frontend)  ──/api/v1──▶  ASP.NET Core (backend)  ──/ai/v1 + internal key──▶  FastAPI (ai-service)
                                      │                                                   │
                                      └──────────── PostgreSQL + pgvector ◀───────────────┘
-                                                        MinIO (private documents)
+                                                        SeaweedFS (private documents, S3 API)
 ```
 
 ## Responsibilities

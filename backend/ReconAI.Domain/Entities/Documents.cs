@@ -7,10 +7,13 @@ public class Document : Entity, ITenantOwned
 {
     public Guid OrganizationId { get; set; }
     public required string FileName { get; set; }
-    /// <summary>Object key in private MinIO storage.</summary>
+    /// <summary>Object key in private object storage (SeaweedFS, S3 API): org/{organizationId}/{documentId}.</summary>
     public required string StoragePath { get; set; }
     public required string ContentType { get; set; }
     public required string FileHash { get; set; }
+    public long SizeBytes { get; set; }
+    /// <summary>Why processing failed (extraction, chunking or embedding), when Status is Failed.</summary>
+    public string? ProcessingError { get; set; }
     public DocumentType DocumentType { get; set; }
     public DocumentStatus Status { get; set; } = DocumentStatus.Uploaded;
     public int Version { get; set; } = 1;

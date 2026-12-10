@@ -9,6 +9,7 @@ public static class Policies
     public const string OperateReconciliation = nameof(OperateReconciliation);
     public const string ReviewMatches = nameof(ReviewMatches);
     public const string ReadRecords = nameof(ReadRecords);
+    public const string ManageDocuments = nameof(ManageDocuments);
 
     public static readonly IReadOnlyDictionary<string, UserRole[]> Map = new Dictionary<string, UserRole[]>
     {
@@ -16,5 +17,7 @@ public static class Policies
         [OperateReconciliation] = [UserRole.FinanceOfficer],
         [ReviewMatches] = [UserRole.FinanceManager],
         [ReadRecords] = [UserRole.Admin, UserRole.FinanceOfficer, UserRole.FinanceManager, UserRole.Auditor],
+        // Proposal section 5: "Admin: manage users, organization settings and documents."
+        [ManageDocuments] = [UserRole.Admin],
     };
 }
