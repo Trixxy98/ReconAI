@@ -2,6 +2,7 @@ import type {
   AuditLogEntry,
   BankAccount,
   ColumnMapping,
+  Dashboard,
   ExceptionFilter,
   ExceptionReport,
   ImportBatch,
@@ -112,6 +113,7 @@ export const api = {
   uploadImport,
   transactions: (source: TransactionSource, filter: TransactionFilter) =>
     request<TransactionPage>(`/transactions/${source === 'Bank' ? 'bank' : 'cashbook'}${query(filter)}`),
+  dashboard: (bankAccountId: string) => request<Dashboard>(`/dashboard${query({ bankAccountId })}`),
   runs: (bankAccountId?: string) => request<RunSummary[]>(`/reconciliation-runs${query({ bankAccountId })}`),
   run: (id: string) => request<RunSummary>(`/reconciliation-runs/${id}`),
   startRun: (bankAccountId: string, periodStart: string, periodEnd: string) =>

@@ -23,7 +23,7 @@ public sealed class SyntheticDataset
     /// <summary>CashbookRows has two entries for a duplicate posting: either is an acceptable match.</summary>
     public sealed record ExpectedMatch(int BankRow, IReadOnlyList<int> CashbookRows, string Scenario, int AmbiguousCandidates);
 
-    public sealed record RowLabel(int Row, string Scenario, string ExpectedStatus, string? ExceptionType);
+    public sealed record RowLabel(int Row, string EventId, string Scenario, string ExpectedStatus, string? ExceptionType);
 
     private static readonly SemaphoreSlim Gate = new(1, 1);
     private static SyntheticDataset? _cached;
@@ -68,8 +68,8 @@ public sealed class SyntheticDataset
             ExpectedMatches = Csv(dir, "expected_matches.csv")
                 .Select(f => new ExpectedMatch(Int(f[0]), f[1].Split('|').Select(Int).ToList(), f[3], Int(f[7])))
                 .ToList(),
-            BankLabels = Csv(dir, "bank_labels.csv").Select(f => new RowLabel(Int(f[0]), f[2], f[3], NullIfEmpty(f[4]))).ToList(),
-            CashbookLabels = Csv(dir, "cashbook_labels.csv").Select(f => new RowLabel(Int(f[0]), f[3], f[4], NullIfEmpty(f[5]))).ToList(),
+            BankLabels = Csv(dir, "bank_labels.csv").Select(f => new RowLabel(Int(f[0]), f[1], f[2], f[3], NullIfEmpty(f[4]))).ToList(),
+            CashbookLabels = Csv(dir, "cashbook_labels.csv").Select(f => new RowLabel(Int(f[0]), f[2], f[3], f[4], NullIfEmpty(f[5]))).ToList(),
         };
     }
 

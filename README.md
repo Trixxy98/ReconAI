@@ -85,7 +85,15 @@ those tables but does not create them.
 
 ## Roadmap
 
-See [`docs/roadmap.md`](docs/roadmap.md). Status: **Week 1 (foundation) done.**
+See [`docs/roadmap.md`](docs/roadmap.md). Status: **Weeks 1–3 done, milestone M1 reached**: import,
+normalisation, deterministic matching (rules 1–5), exception classification and a results dashboard.
+
+| Document | Contents |
+|---|---|
+| [`docs/matching.md`](docs/matching.md) | Matching rules, score and assignment |
+| [`docs/evaluation/matching-report.md`](docs/evaluation/matching-report.md) | Generated evaluation against the proposal's targets |
+| [`docs/api-imports.md`](docs/api-imports.md), [`docs/api-reconciliation.md`](docs/api-reconciliation.md) | APIs |
+| [`docs/normalization.md`](docs/normalization.md), [`docs/datasets.md`](docs/datasets.md) | Normalisation, synthetic data and ground truth |
 
 ## Data policy
 

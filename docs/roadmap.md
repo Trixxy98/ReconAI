@@ -4,7 +4,7 @@
 |---|---|---|
 | 1 | Monorepo, Docker Compose, schema + migration, JWT auth, roles, tenant isolation, audit, skeleton AI service, React login/dashboard | ✅ Done |
 | 2 | **Synthetic dataset generator + ground truth**, bank/cashbook CSV/XLSX import, validation, normalisation, duplicate-import detection | ✅ Done |
-| 3 | Matching rules 1–5, unmatched list, results dashboard → **M1** | 🚧 In progress |
+| 3 | Matching rules 1–5, unmatched list, results dashboard → **M1** | ✅ Done |
 | 4 | Document upload → MinIO, extraction, chunking, embeddings, pgvector. **Choose embedding model** | |
 | 5 | Hybrid retrieval, reranking, context assembly, LLM integration | |
 | 6 | Unmatched → RAG investigation, citations, uncertainty → **M2** | |
@@ -39,4 +39,21 @@ unmatched-detection recall ≥ 95%, all measured against `datasets/ground-truth`
 | 2 | Reconciliation runs: persist suggestions, `POST /reconciliation-runs`, run summary, audit | ✅ Done |
 | 3 | Exceptions: unmatched list with classification (bank charge, missing ledger entry, outstanding cheque, deposit in transit, duplicate posting, amount mismatch) | ✅ Done |
 | 4 | Frontend: start a run, review suggestions (rule, score, evidence), unmatched list | ✅ Done |
-| 5 | Results dashboard (database totals) and evaluation report → **M1** | ⏭ Next |
+| 5 | Results dashboard (database totals) and evaluation report → **M1** | ✅ Done |
+
+### Milestone M1 (end of week 3)
+
+All four section 13 matching targets are met on the synthetic dataset, in both the full and the
+no-bank-reference scenario. See [`evaluation/matching-report.md`](evaluation/matching-report.md), which a test
+regenerates and keeps in sync.
+
+Open items found on the way, for later weeks:
+
+- Exception classification drops to about 76% without bank references, because amount mismatches are
+  paired only through a shared reference. A fallback (same counterparty and date, different amount)
+  would help.
+- Some bank rows carry a date (`010726`) in the reference column. It is treated as a conflicting
+  reference and lowers the score of correct pairs (still matched). Normalisation could drop date-like
+  references.
+- The synthetic data is easier than real statements; a real-data (anonymised) evaluation is still needed.
+- Unchanged from earlier: choose a MinIO replacement and the embedding model before week 4.

@@ -262,3 +262,21 @@ export interface ExceptionFilter {
   page?: number
   pageSize?: number
 }
+
+export interface ImportTotals {
+  source: TransactionSource
+  files: number
+  rows: number
+  periodStart: string | null
+  periodEnd: string | null
+  lastImportedAt: string | null
+}
+
+export interface Dashboard {
+  bankAccountId: string
+  imports: ImportTotals[]
+  latestRun: RunSummary | null
+  /** 0–1, computed by the backend. */
+  bankAccountedForRate: number | null
+  exceptions: ExceptionCount[]
+}

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using ReconAI.Application.Dashboard;
 using ReconAI.Application.Imports;
 using ReconAI.Application.Reconciliation;
 using ReconAI.Domain.Entities;
@@ -183,5 +184,25 @@ public class ReconciliationServiceTests
         Assert.Equal(report.Total + 2, after.Total);
 
         Assert.Null(await h.Runs.ExceptionsAsync(Guid.NewGuid(), new ExceptionFilter(), null, default));
+    }
+
+    [Fact]
+    public async Task Dashboard_reports_imports_and_the_latest_completed_run()
+    {
+        var h = await NewHost();
+        var dashboard = new DashboardService(h.Db, h.Runs);
+
+        var before = (await dashboard.GetAsync(h.AccountId, default))!;
+        Assert.Null(before.LatestRun);
+        Assert.Equal([4990, 4902], before.Imports.Select(i => i.Rows));
+
+        await Run(h, Jul1, Dec31);
+        var latest = (await Run(h, Jul1, Dec31)).Summary!; // the first run is now superseded
+        var d = (await dashboard.GetAsync(h.AccountId, default))!;
+
+        Assert.Equal(latest.Id, d.LatestRun!.Id);
+        Assert.Equal(Math.Round(4523m / 4990m, 4), d.BankAccountedForRate);
+        Assert.Equal(latest.UnmatchedBank + latest.UnmatchedCashbook, d.Exceptions.Sum(e => e.Count));
+        Assert.Null(await dashboard.GetAsync(h.OtherAccountId, default));
     }
 }
