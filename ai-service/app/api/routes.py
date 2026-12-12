@@ -1,11 +1,48 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from typing import Annotated
 
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+
+from app.chunking.chunker import CHUNKER_VERSION, chunk
+from app.extraction.extractor import ExtractionError, extract
+from app.schemas.documents import ChunkOut, ExtractResponse
 from app.schemas.investigation import AnalyzeRequest, AnalyzeResponse
 from app.security import TenantId, require_internal_caller
+
+MAX_DOCUMENT_BYTES = 20 * 1024 * 1024
 
 router = APIRouter(prefix="/ai/v1", dependencies=[Depends(require_internal_caller)])
 
 NOT_YET = "Planned for a later roadmap week"
+
+
+@router.post("/documents/extract", response_model=ExtractResponse)
+async def extract_document(
+    request: Request, tenant: TenantId, file_name: Annotated[str, Query(min_length=1, max_length=260)]
+) -> ExtractResponse:
+    """Extract and chunk a file sent as the raw request body. Stores nothing (the ingest step does, day 4)."""
+    declared = int(request.headers.get("content-length") or 0)
+    if declared > MAX_DOCUMENT_BYTES:
+        raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "Document larger than 20 MB")
+    body = bytearray()
+    async for part in request.stream():
+        body.extend(part)
+        if len(body) > MAX_DOCUMENT_BYTES:
+            raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "Document larger than 20 MB")
+    try:
+        doc = extract(bytes(body), file_name)
+    except ExtractionError as e:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(e)) from e
+    chunks = chunk(doc)
+    return ExtractResponse(
+        file_name=file_name,
+        page_count=doc.page_count,
+        block_count=len(doc.blocks),
+        char_count=doc.char_count,
+        warnings=doc.warnings,
+        chunker_version=CHUNKER_VERSION,
+        chunks=[ChunkOut(index=c.index, text=c.text, section_title=c.section_title, page_number=c.page_number,
+                         page_end=c.page_end, char_count=c.char_count) for c in chunks],
+    )
 
 
 @router.post("/documents/ingest")
