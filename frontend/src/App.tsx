@@ -3,6 +3,7 @@ import { Layout } from './components/Layout'
 import { AuthProvider, useAuth } from './features/auth/AuthContext'
 import { LoginPage } from './features/auth/LoginPage'
 import { DashboardPage } from './features/dashboard/DashboardPage'
+import { DocumentsPage } from './features/documents/DocumentsPage'
 import { ImportsPage } from './features/imports/ImportsPage'
 import { ReconciliationPage } from './features/reconciliation/ReconciliationPage'
 import { RunPage } from './features/reconciliation/RunPage'
@@ -27,6 +28,7 @@ export default function App() {
             <Route path="/transactions" element={<TransactionsPage />} />
             <Route path="/reconciliation" element={<ReconciliationPage />} />
             <Route path="/reconciliation/:id" element={<RunPage />} />
+            <Route path="/documents" element={<DocumentsPage />} />
             <Route path="/audit" element={<AuditPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

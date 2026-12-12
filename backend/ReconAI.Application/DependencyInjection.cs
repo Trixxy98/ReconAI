@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using ReconAI.Application.Abstractions;
 using ReconAI.Application.Auth;
 using ReconAI.Application.Dashboard;
 using ReconAI.Application.Documents;
@@ -18,6 +19,8 @@ public static class DependencyInjection
         services.AddScoped<ReconciliationService>();
         services.AddScoped<DashboardService>();
         services.AddScoped<DocumentService>();
+        services.AddScoped<DocumentProcessor>();
+        services.AddScoped<BackgroundTenant>();
         return services;
     }
 }

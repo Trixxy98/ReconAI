@@ -90,6 +90,11 @@ The real-model tests need the download, so they are skipped unless `RECONAI_MODE
 - It is internal: the caller must send `X-Internal-Api-Key` and `X-Organization-Id`.
 - It returns the chunks and **stores nothing**.
 
+`POST /ai/v1/documents/ingest?file_name=…` performs extraction, chunking and embedding in one call. It
+returns the chunks with their vectors and a `truncated` flag, and it stores nothing. It returns 503 while
+the model loads and 422 for unreadable files. The backend calls it and stores the result (see
+`api-documents.md`).
+
 `POST /ai/v1/embeddings` with `{"texts": [...]}` returns `model`, `dimensions`, `embeddings` and
 `truncated`. It is stateless and is used for chunks and for search queries. Day 4 adds ingestion, which stores chunks and
   embeddings in `document_chunks`.

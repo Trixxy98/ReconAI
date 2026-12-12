@@ -12,9 +12,13 @@ public sealed record UploadDocumentCommand(string FileName, Stream Content, Docu
 
 public enum UploadOutcomeKind { Uploaded, Duplicate, Invalid }
 
+public enum ReprocessOutcome { Queued, NotFound, Busy }
+
 public sealed record DocumentDto(
     Guid Id, string FileName, string ContentType, long SizeBytes, DocumentType DocumentType, DocumentStatus Status,
-    int Version, string? ProcessingError, DateTimeOffset CreatedAt);
+    int Version, string? ProcessingError, int ChunkCount, int? PageCount, DateTimeOffset CreatedAt, DateTimeOffset? ProcessedAt);
+
+public sealed record DocumentChunkDto(int Index, string Text, string? SectionTitle, int? PageNumber, string? Metadata);
 
 public sealed record UploadOutcome(UploadOutcomeKind Kind, DocumentDto? Document = null, Guid? ExistingId = null, string? Message = null);
 
@@ -24,7 +28,8 @@ public sealed record DocumentContent(Stream Content, string ContentType, string 
 /// Stores source documents for RAG in private object storage. The file type is decided by the server
 /// from the extension <b>and</b> the file's own bytes, never from the client's Content-Type.
 /// </summary>
-public sealed class DocumentService(IAppDbContext db, IObjectStorage storage, IAuditLogger audit, ICurrentUser currentUser)
+public sealed class DocumentService(
+    IAppDbContext db, IObjectStorage storage, IAuditLogger audit, ICurrentUser currentUser, IDocumentProcessingSignal processing)
 {
     public const long MaxBytes = 20 * 1024 * 1024;
 
@@ -92,6 +97,7 @@ public sealed class DocumentService(IAppDbContext db, IObjectStorage storage, IA
             try { await storage.DeleteAsync(doc.StoragePath, CancellationToken.None); } catch { /* best effort */ }
             throw;
         }
+        processing.Notify();
         return new UploadOutcome(UploadOutcomeKind.Uploaded, ToDto(doc));
     }
 
@@ -117,10 +123,38 @@ public sealed class DocumentService(IAppDbContext db, IObjectStorage storage, IA
         return new DocumentContent(stream, doc.ContentType, doc.FileName);
     }
 
+    /// <summary>Queues a document again, e.g. after a failure or a chunker/model upgrade. Chunks are replaced on success.</summary>
+    public async Task<ReprocessOutcome> ReprocessAsync(Guid id, CancellationToken ct)
+    {
+        var doc = await db.Documents.FirstOrDefaultAsync(d => d.Id == id, ct);
+        if (doc is null) return ReprocessOutcome.NotFound;
+        if (doc.Status is DocumentStatus.Uploaded or DocumentStatus.Processing) return ReprocessOutcome.Busy;
+
+        var previous = doc.Status;
+        doc.Status = DocumentStatus.Uploaded;
+        doc.ProcessingError = null;
+        audit.Record(nameof(Document), doc.Id.ToString(), "DocumentReprocessRequested", new { PreviousStatus = previous.ToString() });
+        await db.SaveChangesAsync(ct);
+        processing.Notify();
+        return ReprocessOutcome.Queued;
+    }
+
+    /// <summary>Stored chunks (text and position, never the vectors), to check what extraction produced.</summary>
+    public async Task<IReadOnlyList<DocumentChunkDto>?> ChunksAsync(Guid id, CancellationToken ct)
+    {
+        if (!await db.Documents.AnyAsync(d => d.Id == id, ct)) return null;
+        return await db.DocumentChunks
+            .Where(c => c.DocumentId == id)
+            .OrderBy(c => c.ChunkIndex)
+            .Select(c => new DocumentChunkDto(c.ChunkIndex, c.ChunkText, c.SectionTitle, c.PageNumber, c.Metadata))
+            .ToListAsync(ct);
+    }
+
     private static UploadOutcome Invalid(string message) => new(UploadOutcomeKind.Invalid, Message: message);
 
     private static DocumentDto ToDto(Document d) =>
-        new(d.Id, d.FileName, d.ContentType, d.SizeBytes, d.DocumentType, d.Status, d.Version, d.ProcessingError, d.CreatedAt);
+        new(d.Id, d.FileName, d.ContentType, d.SizeBytes, d.DocumentType, d.Status, d.Version, d.ProcessingError,
+            d.ChunkCount, d.PageCount, d.CreatedAt, d.ProcessedAt);
 
     /// <summary>Checks that the bytes really are what the extension claims.</summary>
     public static string? ContentProblem(string ext, byte[] bytes)

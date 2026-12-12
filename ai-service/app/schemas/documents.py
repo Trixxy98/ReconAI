@@ -18,3 +18,19 @@ class ExtractResponse(BaseModel):
     warnings: list[str]
     chunker_version: int
     chunks: list[ChunkOut]
+
+
+class IngestChunk(ChunkOut):
+    embedding: list[float]
+    truncated: bool  # the text was longer than the model's token limit; the vector covers the start only
+
+
+class IngestResponse(BaseModel):
+    file_name: str
+    page_count: int | None
+    char_count: int
+    warnings: list[str]
+    chunker_version: int
+    embedding_model: str
+    dimensions: int
+    chunks: list[IngestChunk]

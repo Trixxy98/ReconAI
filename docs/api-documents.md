@@ -10,6 +10,8 @@ a cloud provider.
 | GET | `/api/v1/documents?type=&status=` | ReadRecords | List (latest 500) |
 | GET | `/api/v1/documents/{id}` | ReadRecords | Metadata |
 | GET | `/api/v1/documents/{id}/content` | ReadRecords | Download the original, always as an attachment |
+| GET | `/api/v1/documents/{id}/chunks` | ReadRecords | Stored passages (text, section, page; never the vectors) |
+| POST | `/api/v1/documents/{id}/reprocess` | ManageDocuments | Queue a Ready or Failed document again (202; 409 if already queued) |
 
 `documentType`: `Policy`, `Receipt`, `RemittanceAdvice`, `Invoice`, `BankStatement`, `HistoricalCase`, `Other`.
 
@@ -37,5 +39,32 @@ safe base name (no paths or control characters).
   there are no orphans.
 - Audit: `DocumentUploaded` (name, type, size, hash) and `DocumentDownloaded`.
 
-`status` starts as `Uploaded`. Extraction, chunking and embedding (week 4, days 2–4) move it through
-`Processing` to `Ready` or `Failed` (with `processingError`).
+## Processing
+
+A background worker in the backend processes uploads one at a time. The worker is registered only when
+`AiService:BaseUrl` and `AiService:InternalApiKey` are set; without them, uploads wait in `Uploaded`.
+
+| Status | Meaning |
+|---|---|
+| `Uploaded` (shown as *Waiting*) | Queued. An upload wakes the worker at once; it also polls every 60 s |
+| `Processing` | The AI service is extracting, chunking and embedding |
+| `Ready` | Chunks and vectors stored; `chunkCount`, `pageCount` and `processedAt` are set |
+| `Failed` | `processingError` says why (e.g. a password-protected PDF). Reprocess after fixing |
+
+1. The worker reads the file from SeaweedFS and sends it to the AI service (`POST /ai/v1/documents/ingest`).
+   The AI service extracts, chunks and embeds, and **stores nothing**.
+2. The backend stores the chunks and their bge-m3 vectors in `document_chunks`. Every database write
+   stays in the backend, behind its tenant checks. Reprocessing replaces the chunks; it never appends.
+3. Each document runs in its own scope entered for the document's organisation (`BackgroundTenant`).
+   That organisation applies only when there is no HTTP request, so a request can never borrow it.
+   The only cross-tenant query lists ids of waiting documents.
+4. Transient problems (AI service down, model still loading, storage down) put the document back in the
+   queue and the worker waits 30 s. Unreadable files, missing stored files and wrong vector sizes fail
+   permanently.
+5. After a restart, documents left in `Processing` are queued again.
+6. Audit actions: `DocumentProcessed` (chunk count, model, chunker version, warnings),
+   `DocumentProcessingFailed` and `DocumentReprocessRequested`. Processing entries have no user, because
+   the system performed them.
+
+The worker assumes **one backend instance**. Running several instances would need row claiming
+(`SELECT … FOR UPDATE SKIP LOCKED`).

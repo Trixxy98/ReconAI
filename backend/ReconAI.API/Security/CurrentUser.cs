@@ -6,8 +6,11 @@ using ReconAI.Infrastructure.Security;
 
 namespace ReconAI.API.Security;
 
-/// <summary>Reads identity exclusively from the validated JWT. Request bodies can never set the tenant.</summary>
-public sealed class CurrentUser(IHttpContextAccessor accessor) : ICurrentUser
+/// <summary>
+/// Reads identity exclusively from the validated JWT. Request bodies can never set the tenant.
+/// Background work (no HTTP request) uses the organisation its scope entered, and has no user.
+/// </summary>
+public sealed class CurrentUser(IHttpContextAccessor accessor, BackgroundTenant background) : ICurrentUser
 {
     private ClaimsPrincipal? Principal => accessor.HttpContext?.User;
 
@@ -15,7 +18,8 @@ public sealed class CurrentUser(IHttpContextAccessor accessor) : ICurrentUser
 
     public Guid? UserId => ParseGuid(JwtRegisteredClaimNames.Sub);
 
-    public Guid? OrganizationId => ParseGuid(ReconClaims.OrganizationId);
+    public Guid? OrganizationId =>
+        accessor.HttpContext is null ? background.OrganizationId : ParseGuid(ReconClaims.OrganizationId);
 
     public UserRole? Role =>
         IsAuthenticated && Enum.TryParse<UserRole>(Principal!.FindFirstValue(ClaimTypes.Role), out var r) ? r : null;

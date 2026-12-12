@@ -60,6 +60,21 @@ public class DocumentsController(DocumentService documents) : ControllerBase
     public async Task<ActionResult<DocumentDto>> Get(Guid id, CancellationToken ct) =>
         await documents.GetAsync(id, ct) is { } d ? d : NotFound();
 
+    [HttpPost("{id:guid}/reprocess")]
+    [Authorize(Policy = Policies.ManageDocuments)]
+    public async Task<IActionResult> Reprocess(Guid id, CancellationToken ct) =>
+        await documents.ReprocessAsync(id, ct) switch
+        {
+            ReprocessOutcome.Queued => Accepted(),
+            ReprocessOutcome.Busy => Conflict(new ProblemDetails
+                { Status = StatusCodes.Status409Conflict, Title = "The document is already waiting or being processed." }),
+            _ => NotFound(),
+        };
+
+    [HttpGet("{id:guid}/chunks")]
+    public async Task<ActionResult<IReadOnlyList<DocumentChunkDto>>> Chunks(Guid id, CancellationToken ct) =>
+        await documents.ChunksAsync(id, ct) is { } chunks ? Ok(chunks) : NotFound();
+
     /// <summary>Downloads the original file, always as an attachment (never rendered inline by the browser).</summary>
     [HttpGet("{id:guid}/content")]
     public async Task<IActionResult> Content(Guid id, CancellationToken ct)

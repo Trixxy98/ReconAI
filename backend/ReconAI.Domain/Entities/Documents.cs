@@ -18,6 +18,11 @@ public class Document : Entity, ITenantOwned
     public DocumentStatus Status { get; set; } = DocumentStatus.Uploaded;
     public int Version { get; set; } = 1;
     public Guid UploadedByUserId { get; set; }
+    public int ChunkCount { get; set; }
+    public int? PageCount { get; set; }
+    /// <summary>Model that produced the stored vectors; a different model means the document must be re-embedded.</summary>
+    public string? EmbeddingModel { get; set; }
+    public DateTimeOffset? ProcessedAt { get; set; }
 }
 
 /// <summary>RAG chunk. OrganizationId is denormalised so vector search can filter by tenant before ranking.</summary>

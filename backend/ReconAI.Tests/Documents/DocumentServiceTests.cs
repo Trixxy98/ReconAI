@@ -12,8 +12,16 @@ namespace ReconAI.Tests.Documents;
 
 public class DocumentServiceTests
 {
+    private sealed class CountingSignal : IDocumentProcessingSignal
+    {
+        public int Count;
+        public void Notify() => Count++;
+    }
+
+    private static readonly CountingSignal Signal = new();
+
     /// <summary>In-memory stand-in for SeaweedFS.</summary>
-    private sealed class FakeStorage : IObjectStorage
+    internal sealed class FakeStorage : IObjectStorage
     {
         public readonly Dictionary<string, (byte[] Bytes, string ContentType)> Objects = [];
         public bool FailPuts { get; set; }
@@ -56,8 +64,8 @@ public class DocumentServiceTests
         var (otherDb, otherUser) = TestDb.Create(name);
         otherUser.UserId = otherAdmin.Id;
         otherUser.OrganizationId = other.Id;
-        return new Host(db, new DocumentService(db, storage, new AuditLogger(db, user), user), storage, org.Id,
-            new DocumentService(otherDb, storage, new AuditLogger(otherDb, otherUser), otherUser));
+        return new Host(db, new DocumentService(db, storage, new AuditLogger(db, user), user, Signal), storage, org.Id,
+            new DocumentService(otherDb, storage, new AuditLogger(otherDb, otherUser), otherUser, Signal));
     }
 
     private static readonly byte[] Pdf = Encoding.ASCII.GetBytes("%PDF-1.7\n1 0 obj<<>>endobj\n%%EOF\n");

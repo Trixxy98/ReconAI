@@ -3,6 +3,11 @@ import type {
   BankAccount,
   ColumnMapping,
   Dashboard,
+  DocumentChunk,
+  DocumentInfo,
+  DocumentStatus,
+  DocumentType,
+  DocumentUploadResult,
   ExceptionFilter,
   ExceptionReport,
   ImportBatch,
@@ -60,7 +65,8 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     }
     throw new ApiError(res.status, (body?.title as string) ?? res.statusText, body)
   }
-  return res.status === 204 ? (undefined as T) : res.json()
+  const text = await res.text() // 202/204 and some 200s have no body
+  return (text ? JSON.parse(text) : undefined) as T
 }
 
 function query(params: object): string {
@@ -103,6 +109,33 @@ async function uploadImport(
   }
 }
 
+async function uploadDocument(file: File, documentType: DocumentType): Promise<DocumentUploadResult> {
+  const form = new FormData()
+  form.append('file', file)
+  form.append('documentType', documentType)
+  try {
+    return { kind: 'uploaded', document: await request<DocumentInfo>('/documents', { method: 'POST', body: form }) }
+  } catch (e) {
+    if (!(e instanceof ApiError)) throw e
+    if (e.status === 409) return { kind: 'duplicate', title: e.message, existingDocumentId: e.body?.existingDocumentId as string }
+    return { kind: 'failed', title: e.message }
+  }
+}
+
+/** Downloads through the API (the token cannot go in a link), then saves the file under its original name. */
+async function downloadDocument(doc: DocumentInfo): Promise<void> {
+  const res = await fetch(`/api/v1/documents/${doc.id}/content`, {
+    headers: { Authorization: `Bearer ${tokenStore.get() ?? ''}` },
+  })
+  if (!res.ok) throw new ApiError(res.status, res.status === 410 ? 'The stored file is missing.' : 'Download failed')
+  const url = URL.createObjectURL(await res.blob())
+  const a = document.createElement('a')
+  a.href = url
+  a.download = doc.fileName
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
 export const api = {
   login: (email: string, password: string) =>
     request<LoginResponse>('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
@@ -122,6 +155,11 @@ export const api = {
       body: JSON.stringify({ bankAccountId, periodStart, periodEnd }),
     }),
   runMatches: (id: string, filter: MatchFilter) => request<Paged<Match>>(`/reconciliation-runs/${id}/matches${query(filter)}`),
+  documents: (filter: { type?: DocumentType; status?: DocumentStatus }) => request<DocumentInfo[]>(`/documents${query(filter)}`),
+  uploadDocument,
+  downloadDocument,
+  reprocessDocument: (id: string) => request<void>(`/documents/${id}/reprocess`, { method: 'POST' }),
+  documentChunks: (id: string) => request<DocumentChunk[]>(`/documents/${id}/chunks`),
   runExceptions: (id: string, filter: ExceptionFilter) =>
     request<ExceptionReport>(`/reconciliation-runs/${id}/exceptions${query(filter)}`),
 }

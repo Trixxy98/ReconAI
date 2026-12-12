@@ -280,3 +280,46 @@ export interface Dashboard {
   bankAccountedForRate: number | null
   exceptions: ExceptionCount[]
 }
+
+// --- documents (RAG sources) -----------------------------------------------------------------------------
+
+export type DocumentType = 'Policy' | 'Receipt' | 'RemittanceAdvice' | 'Invoice' | 'BankStatement' | 'HistoricalCase' | 'Other'
+export type DocumentStatus = 'Uploaded' | 'Processing' | 'Ready' | 'Failed'
+
+export const documentTypeLabels: Record<DocumentType, string> = {
+  Policy: 'Policy',
+  Receipt: 'Receipt',
+  RemittanceAdvice: 'Remittance advice',
+  Invoice: 'Invoice',
+  BankStatement: 'Bank statement',
+  HistoricalCase: 'Historical case',
+  Other: 'Other',
+}
+
+export interface DocumentInfo {
+  id: string
+  fileName: string
+  contentType: string
+  sizeBytes: number
+  documentType: DocumentType
+  status: DocumentStatus
+  version: number
+  processingError: string | null
+  chunkCount: number
+  pageCount: number | null
+  createdAt: string
+  processedAt: string | null
+}
+
+export interface DocumentChunk {
+  index: number
+  text: string
+  sectionTitle: string | null
+  pageNumber: number | null
+  metadata: string | null
+}
+
+export type DocumentUploadResult =
+  | { kind: 'uploaded'; document: DocumentInfo }
+  | { kind: 'duplicate'; title: string; existingDocumentId: string }
+  | { kind: 'failed'; title: string }

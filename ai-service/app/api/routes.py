@@ -1,28 +1,30 @@
+import logging
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi.concurrency import run_in_threadpool
 
 from app.chunking.chunker import CHUNKER_VERSION, chunk
 from app.embeddings.embedder import DIMENSIONS, EmbeddingRuntime
 from app.embeddings.model_files import MODEL_ID
-from app.extraction.extractor import ExtractionError, extract
-from app.schemas.documents import ChunkOut, ExtractResponse
+from app.extraction.extractor import ExtractedDocument, ExtractionError, extract
+from app.schemas.documents import ChunkOut, ExtractResponse, IngestChunk, IngestResponse
 from app.schemas.embeddings import MAX_TEXT_CHARS, EmbeddingStatus, EmbedRequest, EmbedResponse
 from app.schemas.investigation import AnalyzeRequest, AnalyzeResponse
 from app.security import TenantId, require_internal_caller
 
 MAX_DOCUMENT_BYTES = 20 * 1024 * 1024
+log = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/ai/v1", dependencies=[Depends(require_internal_caller)])
 
 NOT_YET = "Planned for a later roadmap week"
 
 
-@router.post("/documents/extract", response_model=ExtractResponse)
-async def extract_document(
-    request: Request, tenant: TenantId, file_name: Annotated[str, Query(min_length=1, max_length=260)]
-) -> ExtractResponse:
-    """Extract and chunk a file sent as the raw request body. Stores nothing (the ingest step does, day 4)."""
+FileName = Annotated[str, Query(min_length=1, max_length=260)]
+
+
+async def read_document(request: Request) -> bytes:
     declared = int(request.headers.get("content-length") or 0)
     if declared > MAX_DOCUMENT_BYTES:
         raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "Document larger than 20 MB")
@@ -31,10 +33,20 @@ async def extract_document(
         body.extend(part)
         if len(body) > MAX_DOCUMENT_BYTES:
             raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "Document larger than 20 MB")
+    return bytes(body)
+
+
+def extract_or_422(data: bytes, file_name: str) -> ExtractedDocument:
     try:
-        doc = extract(bytes(body), file_name)
+        return extract(data, file_name)
     except ExtractionError as e:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(e)) from e
+
+
+@router.post("/documents/extract", response_model=ExtractResponse)
+async def extract_document(request: Request, tenant: TenantId, file_name: FileName) -> ExtractResponse:
+    """Extract and chunk a file sent as the raw request body, for previews. Stores nothing."""
+    doc = await run_in_threadpool(extract_or_422, await read_document(request), file_name)
     chunks = chunk(doc)
     return ExtractResponse(
         file_name=file_name,
@@ -73,9 +85,36 @@ def embed(req: EmbedRequest, runtime: Embeddings) -> EmbedResponse:
                          embeddings=vectors.round(7).tolist(), truncated=truncated)
 
 
-@router.post("/documents/ingest")
-def ingest_document(tenant: TenantId) -> None:  # Week 4
-    raise HTTPException(status.HTTP_501_NOT_IMPLEMENTED, NOT_YET)
+@router.post("/documents/ingest", response_model=IngestResponse)
+async def ingest_document(
+    request: Request, tenant: TenantId, file_name: FileName, runtime: Embeddings
+) -> IngestResponse:
+    """Extract, chunk and embed a file sent as the raw request body.
+
+    Stateless: the backend stores the chunks and vectors, so all database writes stay in one place and
+    under the backend's tenant checks. 503 (retry later) while the model loads; 422 for unreadable files.
+    """
+    if runtime.state != "ready" or runtime.embedder is None:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, f"Embedding model is {runtime.state}.",
+                            headers={"Retry-After": "30"})
+    doc = await run_in_threadpool(extract_or_422, await read_document(request), file_name)
+    chunks = chunk(doc)
+    vectors, truncated = await run_in_threadpool(runtime.embed, [c.text for c in chunks])
+    cut = set(truncated)
+    log.info("Ingested %s for %s: %d chunks", file_name, tenant, len(chunks))
+    return IngestResponse(
+        file_name=file_name,
+        page_count=doc.page_count,
+        char_count=doc.char_count,
+        warnings=doc.warnings,
+        chunker_version=CHUNKER_VERSION,
+        embedding_model=runtime.embedder.model_id,
+        dimensions=DIMENSIONS,
+        chunks=[IngestChunk(index=c.index, text=c.text, section_title=c.section_title, page_number=c.page_number,
+                            page_end=c.page_end, char_count=c.char_count, embedding=vectors[i].round(7).tolist(),
+                            truncated=i in cut)
+                for i, c in enumerate(chunks)],
+    )
 
 
 @router.post("/retrieval/search")

@@ -13,6 +13,8 @@ public class DocumentConfiguration : IEntityTypeConfiguration<Document>
         b.Property(x => x.ContentType).HasMaxLength(100);
         b.Property(x => x.FileHash).HasMaxLength(64);
         b.Property(x => x.ProcessingError).HasMaxLength(2000);
+        b.Property(x => x.EmbeddingModel).HasMaxLength(100);
+        b.HasIndex(x => x.Status); // the processing worker looks for Uploaded documents across organisations
         // The same file is stored once per organisation (idempotent upload).
         b.HasIndex(x => new { x.OrganizationId, x.FileHash }).IsUnique();
         b.HasIndex(x => new { x.OrganizationId, x.DocumentType });

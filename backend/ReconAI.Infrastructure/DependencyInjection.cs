@@ -3,7 +3,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ReconAI.Application.Abstractions;
 using ReconAI.Application.Imports;
+using ReconAI.Infrastructure.Ai;
 using ReconAI.Infrastructure.Auditing;
+using ReconAI.Infrastructure.Documents;
 using ReconAI.Infrastructure.Imports;
 using ReconAI.Infrastructure.Persistence;
 using ReconAI.Infrastructure.Security;
@@ -33,6 +35,22 @@ public static class DependencyInjection
         services.Configure<StorageOptions>(config.GetSection(StorageOptions.Section));
         services.AddSingleton<S3ObjectStorage>();
         services.AddSingleton<IObjectStorage>(sp => sp.GetRequiredService<S3ObjectStorage>());
+
+        // Document processing: the AI service extracts, chunks and embeds; a background worker stores the result.
+        var ai = config.GetSection(AiServiceOptions.Section);
+        services.Configure<AiServiceOptions>(ai);
+        services.AddHttpClient<IAiDocumentClient, AiDocumentClient>(c =>
+            c.Timeout = TimeSpan.FromSeconds(ai.GetValue(nameof(AiServiceOptions.TimeoutSeconds), 900)));
+        if (ai.Get<AiServiceOptions>()?.IsConfigured == true)
+        {
+            services.AddSingleton<DocumentProcessingSignal>();
+            services.AddSingleton<IDocumentProcessingSignal>(sp => sp.GetRequiredService<DocumentProcessingSignal>());
+            services.AddHostedService<DocumentProcessingWorker>();
+        }
+        else
+        {
+            services.AddSingleton<IDocumentProcessingSignal, NoDocumentProcessing>();
+        }
         return services;
     }
 }

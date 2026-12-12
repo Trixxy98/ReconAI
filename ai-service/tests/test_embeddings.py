@@ -170,3 +170,34 @@ def test_real_model_cuts_long_input_and_reports_it(bge):
     v, truncated = bge.embed(["reconciliation " * 2000, "short"])
     assert truncated == [0]
     assert v.shape == (2, 1024)
+
+
+# --- ingest: extract + chunk + embed --------------------------------------------------------------------
+
+MD = b"# Bank charges\n\nService charges below RM50 are recorded monthly.\n\n# Approvals\n\nThe manager approves."
+
+
+def ingest(c, data: bytes, name: str):
+    return c.post("/ai/v1/documents/ingest", params={"file_name": name}, content=data,
+                  headers={**HEADERS, "Content-Type": "application/octet-stream"})
+
+
+def test_ingest_returns_chunks_with_vectors(client):
+    c, app = client
+    app.state.embeddings.use(FakeEmbedder())
+    r = ingest(c, MD, "policy.md")
+    body = r.json()
+    assert r.status_code == 200
+    assert body["embedding_model"] == "fake"
+    assert [ch["section_title"] for ch in body["chunks"]] == ["Bank charges", "Approvals"]
+    assert all(len(ch["embedding"]) == 1024 for ch in body["chunks"])
+    assert [ch["truncated"] for ch in body["chunks"]] == [True, False]  # fake limit: 5 words
+
+
+def test_ingest_waits_for_the_model_and_rejects_unreadable_files(client):
+    c, app = client
+    assert ingest(c, MD, "policy.md").status_code == 503
+    app.state.embeddings.use(FakeEmbedder())
+    r = ingest(c, b"%PDF-broken", "x.pdf")
+    assert r.status_code == 422
+    assert r.json()["detail"] == "The PDF could not be read."
