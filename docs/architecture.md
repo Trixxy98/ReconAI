@@ -41,5 +41,6 @@ React (frontend)  ──/api/v1──▶  ASP.NET Core (backend)  ──/ai/v1 +
   `ux_matches_*_tx_confirmed WHERE status = 'Matched'`.
 - **Imports are idempotent**: unique `(bank_account_id, source, file_hash)` on `import_batches`.
 - `document_chunks.organization_id` is denormalised so vector search filters by tenant *before* ranking.
-- Embedding dimension is **1536** for now (`AppDbContext.EmbeddingDimensions`). It must match the
-  embedding model chosen in week 4; changing it later needs a migration.
+- Embedding dimension is **1024**, for bge-m3 run locally in the AI service
+  (`AppDbContext.EmbeddingDimensions` = `AI_EMBEDDING_DIMENSIONS`). The AI service refuses to start if
+  they differ. A different model needs a migration and re-embedding every document.

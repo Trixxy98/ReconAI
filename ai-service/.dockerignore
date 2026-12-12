@@ -3,3 +3,5 @@ __pycache__
 .pytest_cache
 .ruff_cache
 .env
+# Downloaded embedding model; the container downloads its own copy into a volume
+.models

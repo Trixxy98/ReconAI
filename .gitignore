@@ -27,3 +27,6 @@ dist/
 
 # Real financial data must never be committed; datasets/ holds synthetic data only.
 datasets/**/*.real.*
+
+# Downloaded embedding model files (bge-m3 ONNX, ~2.3 GB)
+ai-service/.models/

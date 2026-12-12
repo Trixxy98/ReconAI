@@ -3,8 +3,11 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 
 from app.chunking.chunker import CHUNKER_VERSION, chunk
+from app.embeddings.embedder import DIMENSIONS, EmbeddingRuntime
+from app.embeddings.model_files import MODEL_ID
 from app.extraction.extractor import ExtractionError, extract
 from app.schemas.documents import ChunkOut, ExtractResponse
+from app.schemas.embeddings import MAX_TEXT_CHARS, EmbeddingStatus, EmbedRequest, EmbedResponse
 from app.schemas.investigation import AnalyzeRequest, AnalyzeResponse
 from app.security import TenantId, require_internal_caller
 
@@ -43,6 +46,31 @@ async def extract_document(
         chunks=[ChunkOut(index=c.index, text=c.text, section_title=c.section_title, page_number=c.page_number,
                          page_end=c.page_end, char_count=c.char_count) for c in chunks],
     )
+
+
+def embedding_runtime(request: Request) -> EmbeddingRuntime:
+    return request.app.state.embeddings
+
+
+Embeddings = Annotated[EmbeddingRuntime, Depends(embedding_runtime)]
+
+
+@router.get("/embeddings/status", response_model=EmbeddingStatus)
+def embedding_status(runtime: Embeddings) -> EmbeddingStatus:
+    return EmbeddingStatus(state=runtime.state, model=MODEL_ID, dimensions=DIMENSIONS, error=runtime.error)
+
+
+@router.post("/embeddings", response_model=EmbedResponse)
+def embed(req: EmbedRequest, runtime: Embeddings) -> EmbedResponse:
+    """Embed document chunks or a search query (bge-m3 needs no query prefix). Stateless: stores nothing."""
+    if any(not t.strip() or len(t) > MAX_TEXT_CHARS for t in req.texts):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"Each text must be 1-{MAX_TEXT_CHARS} characters.")
+    if runtime.state != "ready" or runtime.embedder is None:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, f"Embedding model is {runtime.state}.",
+                            headers={"Retry-After": "30"})
+    vectors, truncated = runtime.embed(req.texts)
+    return EmbedResponse(model=runtime.embedder.model_id, dimensions=DIMENSIONS,
+                         embeddings=vectors.round(7).tolist(), truncated=truncated)
 
 
 @router.post("/documents/ingest")

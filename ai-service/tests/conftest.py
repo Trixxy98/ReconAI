@@ -1,3 +1,5 @@
 import os
 
-os.environ.setdefault("AI_INTERNAL_API_KEY", "test-internal-key-0123456789abcdef")
+# Tests always use their own values, even when a developer's shell has .env loaded.
+os.environ["AI_INTERNAL_API_KEY"] = "test-internal-key-0123456789abcdef"
+os.environ["AI_EMBEDDING_ENABLED"] = "false"  # tests install a fake embedder; real-model tests load their own

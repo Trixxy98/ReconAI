@@ -445,7 +445,7 @@ namespace ReconAI.Infrastructure.Persistence.Migrations
                         .HasColumnName("document_id");
 
                     b.Property<Vector>("Embedding")
-                        .HasColumnType("vector(1536)")
+                        .HasColumnType("vector(1024)")
                         .HasColumnName("embedding");
 
                     b.Property<string>("Metadata")

@@ -93,7 +93,7 @@ normalisation, deterministic matching (rules 1–5), exception classification an
 | [`docs/matching.md`](docs/matching.md) | Matching rules, score and assignment |
 | [`docs/evaluation/matching-report.md`](docs/evaluation/matching-report.md) | Generated evaluation against the proposal's targets |
 | [`docs/api-imports.md`](docs/api-imports.md), [`docs/api-reconciliation.md`](docs/api-reconciliation.md), [`docs/api-documents.md`](docs/api-documents.md) | APIs |
-| [`docs/document-processing.md`](docs/document-processing.md) | Text extraction and chunking for RAG |
+| [`docs/document-processing.md`](docs/document-processing.md) | Text extraction, chunking and local bge-m3 embeddings for RAG |
 | [`docs/normalization.md`](docs/normalization.md), [`docs/datasets.md`](docs/datasets.md) | Normalisation, synthetic data and ground truth |
 
 ## Data policy

@@ -69,6 +69,6 @@ leaves the system.
 |---|---|---|
 | 1 | SeaweedFS in Docker Compose, storage abstraction, document upload/list/download API (validation, dedupe, tenant-scoped keys, audit) | ✅ Done |
 | 2 | AI service: text extraction (PDF, DOCX, TXT/MD) and chunking with page and section metadata | ✅ Done |
-| 3 | bge-m3 embeddings in the AI service; migrate `document_chunks.embedding` to vector(1024) | ⏭ Next |
-| 4 | Ingestion pipeline: backend triggers processing, status Uploaded → Processing → Ready/Failed; documents page in the frontend | |
+| 3 | bge-m3 embeddings in the AI service; migrate `document_chunks.embedding` to vector(1024) | ✅ Done |
+| 4 | Ingestion pipeline: backend triggers processing, status Uploaded → Processing → Ready/Failed; documents page in the frontend | ⏭ Next |
 | 5 | Synthetic documents (policies, remittance advice, receipts tied to the dataset) and a tenant-filtered retrieval smoke test | |

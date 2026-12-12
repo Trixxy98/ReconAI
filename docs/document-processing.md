@@ -47,10 +47,49 @@ so the limit exists to keep each chunk on one topic, not because of the model.
 Each chunk carries `section_title`, `page_number`, `page_end` and metadata (`kinds`, `char_count`,
 `chunker_version`). The result is deterministic: the same file always gives the same chunks.
 
-## Endpoint
+## Embeddings
+
+Model: **bge-m3** (BAAI, MIT licence), dense vectors, **1024 dimensions**, multilingual (English and Malay
+in the same vector space). It runs on CPU inside the AI service with onnxruntime. No text is sent to a
+cloud API.
+
+- **Pinned and verified.** Revision `5617a9f` of `BAAI/bge-m3`. Each file's size and SHA-256 (or git
+  object id for small files) is checked; a file that does not match is refused. Only the ONNX export is
+  used, because the PyTorch checkpoint is a pickle that can run code when it is loaded.
+- **Downloaded once.** About 2.3 GB, into the `models` Docker volume (`ai-service/.models` when run
+  outside Docker, which is git-ignored). With `AI_EMBEDDING_ALLOW_DOWNLOAD=false` the service never
+  downloads; copy the files in yourself.
+- **Loaded in the background** at startup. `/health` is OK immediately. `GET /ai/v1/embeddings/status`
+  reports `loading`, `ready` or `failed`, and `POST /ai/v1/embeddings` returns 503 with `Retry-After`
+  until the model is ready.
+- **Pooling.** The vector is the normalised `[CLS]` vector, which is bge-m3's dense output. A test checks
+  this against the raw token outputs. Queries need no prefix.
+- **Limits.** Up to 64 texts per call, 8,000 characters each. Input longer than 1,024 tokens is cut; the
+  response lists which texts were cut (`truncated`). Chunks are about 350 tokens, so this does not
+  normally happen.
+
+Measured on an Apple Silicon laptop (CPU):
+
+| Measure | Value |
+|---|---|
+| Model load (files already downloaded) | about 1 s |
+| Embedding | about 130 ms per 1,000-character chunk |
+| Memory in Docker | about 1.5 GB |
+
+The real-model tests need the download, so they are skipped unless `RECONAI_MODEL_TESTS=1`:
+1. pooling equals normalised `[CLS]`;
+2. batching and padding do not change a vector;
+3. a Malay translation scores above 0.8 cosine against the English sentence, and clearly above an
+   unrelated one;
+4. long input is cut and reported.
+
+## Endpoints
 
 `POST /ai/v1/documents/extract?file_name=policy.pdf`
 - The body is the raw file, up to 20 MB.
 - It is internal: the caller must send `X-Internal-Api-Key` and `X-Organization-Id`.
-- It returns the chunks and **stores nothing**. Day 4 adds ingestion, which stores chunks and
+- It returns the chunks and **stores nothing**.
+
+`POST /ai/v1/embeddings` with `{"texts": [...]}` returns `model`, `dimensions`, `embeddings` and
+`truncated`. It is stateless and is used for chunks and for search queries. Day 4 adds ingestion, which stores chunks and
   embeddings in `document_chunks`.

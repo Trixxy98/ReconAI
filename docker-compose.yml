@@ -64,6 +64,10 @@ services:
       AI_ENVIRONMENT: Development
       AI_INTERNAL_API_KEY: ${AI_INTERNAL_API_KEY}
       AI_DATABASE_URL: postgresql://reconai:${POSTGRES_PASSWORD}@postgres:5432/reconai
+      # bge-m3 (ONNX, ~2.3 GB) is downloaded once into the volume from a pinned revision and hash-checked.
+      AI_EMBEDDING_MODEL_DIR: /models
+    volumes:
+      - models:/models
     # Internal only: reachable by the backend on the compose network, exposed to localhost for debugging.
     ports: ["127.0.0.1:8000:8000"]
 
@@ -74,4 +78,5 @@ services:
 
 volumes:
   pgdata:
+  models:
   objectdata:

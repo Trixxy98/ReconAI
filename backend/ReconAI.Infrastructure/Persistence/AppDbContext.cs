@@ -9,7 +9,7 @@ namespace ReconAI.Infrastructure.Persistence;
 public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser currentUser)
     : DbContext(options), IAppDbContext
 {
-    public const int EmbeddingDimensions = 1536;
+    public const int EmbeddingDimensions = 1024; // bge-m3 (AI service); must match AI_EMBEDDING_DIMENSIONS
 
     public DbSet<Organization> Organizations => Set<Organization>();
     public DbSet<User> Users => Set<User>();
