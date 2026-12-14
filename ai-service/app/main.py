@@ -8,6 +8,7 @@ from app.api.routes import router
 from app.config import get_settings
 from app.db import create_pool
 from app.embeddings.embedder import DIMENSIONS, EmbeddingRuntime
+from app.reranking.runtime import RerankerRuntime
 
 logging.basicConfig(level=logging.INFO)
 
@@ -25,6 +26,9 @@ def create_app() -> FastAPI:
                 settings.embedding_model_dir, settings.embedding_allow_download, settings.embedding_max_tokens,
                 settings.embedding_batch_size, settings.embedding_threads,
             )
+        if settings.reranker_enabled:
+            app.state.reranker.start(settings.embedding_model_dir, settings.embedding_allow_download,
+                                     settings.reranker_variant, settings.embedding_threads)
         yield
         app.state.db.close()
 
@@ -36,6 +40,7 @@ def create_app() -> FastAPI:
         redoc_url=None,
     )
     app.state.embeddings = EmbeddingRuntime()
+    app.state.reranker = RerankerRuntime()
     app.state.db = create_pool(settings.database_url)
     app.include_router(router)
 

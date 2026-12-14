@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from app.embeddings import model_files
 from app.embeddings.embedder import DIMENSIONS
-from app.embeddings.model_files import ModelFile, ModelFileError, ensure_model_files
+from app.embeddings.model_files import ModelFile, ModelFileError, ModelSpec, ensure_model_files
 from app.main import create_app
 
 KEY = "test-internal-key-0123456789abcdef"
@@ -69,14 +69,16 @@ def test_embeddings_require_the_internal_key(client):
 
 
 def fake_files(monkeypatch, content: bytes):
-    f = ModelFile("onnx/model.onnx", len(content), sha256=hashlib.sha256(content).hexdigest())
     small = b"{}"
     git = hashlib.sha1(f"blob {len(small)}\0".encode() + small).hexdigest()
-    monkeypatch.setattr(model_files, "FILES", [f, ModelFile("onnx/tokenizer.json", len(small), git_sha1=git)])
+    spec = ModelSpec("fake", "test/fake", "0" * 40, (
+        ModelFile("onnx/model.onnx", len(content), sha256=hashlib.sha256(content).hexdigest()),
+        ModelFile("onnx/tokenizer.json", len(small), git_sha1=git),
+    ))
     served = {"onnx/model.onnx": content, "onnx/tokenizer.json": small}
     calls = []
 
-    def download(file, dest):
+    def download(file, dest, _spec):
         calls.append(file.path)
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(served[file.path])
@@ -85,40 +87,41 @@ def fake_files(monkeypatch, content: bytes):
             raise ModelFileError("hash mismatch")
 
     monkeypatch.setattr(model_files, "_download", download)
-    return served, calls
+    return spec, served, calls
 
 
 def test_files_are_downloaded_once_and_verified(tmp_path, monkeypatch):
-    _, calls = fake_files(monkeypatch, b"weights")
-    onnx_dir = ensure_model_files(tmp_path, allow_download=True)
-    assert (onnx_dir / "model.onnx").read_bytes() == b"weights"
+    spec, _, calls = fake_files(monkeypatch, b"weights")
+    d = ensure_model_files(tmp_path, allow_download=True, spec=spec)
+    assert (d / "onnx/model.onnx").read_bytes() == b"weights"
     assert len(calls) == 2
-    ensure_model_files(tmp_path, allow_download=False)  # cached: no download needed
+    ensure_model_files(tmp_path, allow_download=False, spec=spec)  # cached: no download needed
     assert len(calls) == 2
 
 
 def test_corrupted_file_is_replaced(tmp_path, monkeypatch):
-    _, calls = fake_files(monkeypatch, b"weights")
-    onnx_dir = ensure_model_files(tmp_path, allow_download=True)
-    (onnx_dir / "model.onnx").write_bytes(b"weightz")  # same size, different bytes
-    (onnx_dir.parent / ".verified").unlink()
-    ensure_model_files(tmp_path, allow_download=True)
+    spec, _, calls = fake_files(monkeypatch, b"weights")
+    d = ensure_model_files(tmp_path, allow_download=True, spec=spec)
+    (d / "onnx/model.onnx").write_bytes(b"weightz")  # same size, different bytes
+    for marker in d.glob(".verified*"):
+        marker.unlink()
+    ensure_model_files(tmp_path, allow_download=True, spec=spec)
     assert calls.count("onnx/model.onnx") == 2
-    assert (onnx_dir / "model.onnx").read_bytes() == b"weights"
+    assert (d / "onnx/model.onnx").read_bytes() == b"weights"
 
 
 def test_tampered_download_is_refused(tmp_path, monkeypatch):
-    served, _ = fake_files(monkeypatch, b"weights")
+    spec, served, _ = fake_files(monkeypatch, b"weights")
     served["onnx/model.onnx"] = b"evil!!!"
     with pytest.raises(ModelFileError):
-        ensure_model_files(tmp_path, allow_download=True)
-    assert not (model_files.model_dir(tmp_path) / ".verified").exists()
+        ensure_model_files(tmp_path, allow_download=True, spec=spec)
+    assert not list(model_files.model_dir(tmp_path, spec).glob(".verified*"))
 
 
 def test_missing_files_without_download_permission_fail_clearly(tmp_path, monkeypatch):
-    fake_files(monkeypatch, b"weights")
+    spec, _, _ = fake_files(monkeypatch, b"weights")
     with pytest.raises(ModelFileError, match="downloading is disabled"):
-        ensure_model_files(tmp_path, allow_download=False)
+        ensure_model_files(tmp_path, allow_download=False, spec=spec)
 
 
 # --- the real model (needs the ~2.3 GB download; run with RECONAI_MODEL_TESTS=1) ----------------------

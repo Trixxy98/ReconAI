@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 
 from app.main import create_app
 from app.retrieval import search as retrieval
-from app.retrieval.search import Hit, bm25, rrf
+from app.retrieval.search import Hit, bm25, deduplicate, rrf
 
 KEY = "test-internal-key-0123456789abcdef"
 
@@ -41,6 +41,48 @@ def test_rrf_ties_are_broken_by_evidence_not_by_id():
     assert [h.chunk_id for h in fused] == [b, a]  # b has the stronger exact-term match
 
 
+def doc_hit(i, doc, text):
+    return Hit(uuid.UUID(int=i), document_id=uuid.UUID(int=100 + doc), text=text)
+
+
+def test_near_duplicate_passages_are_dropped():
+    page = "Bank service charges below RM50 are recorded monthly as a cashbook adjustment. The finance officer prepares it"
+    hits = [doc_hit(1, 1, page + " (Page 1)"), doc_hit(2, 1, page + " (Page 2)"), doc_hit(3, 2, "Interest is recorded on the statement date.")]
+    assert [h.chunk_id.int for h in deduplicate(hits)] == [1, 3]
+
+
+def test_one_document_cannot_crowd_out_the_rest():
+    hits = [doc_hit(i, 1, f"distinct passage number {i} about topic {i * 7}") for i in range(1, 6)] + [doc_hit(9, 2, "other evidence")]
+    assert [h.chunk_id.int for h in deduplicate(hits, max_per_document=3)] == [1, 2, 3, 9]
+
+
+def test_reranker_reorders_the_candidate_pool(monkeypatch):
+    hits = [doc_hit(i, i, f"passage {i}") for i in (1, 2, 3)]
+
+    class FakeCursor:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    class FakeConn:
+        def transaction(self):
+            return FakeCursor()
+
+        def cursor(self):
+            return FakeCursor()
+
+    monkeypatch.setattr(retrieval, "keyword", lambda *a: hits)
+    monkeypatch.setattr(retrieval, "_attach_details", lambda *a: None)
+    scores = {"passage 1": 0.1, "passage 2": 0.9, "passage 3": 0.5}
+    out = retrieval.search(FakeConn(), uuid.uuid4(), "q", None, "keyword", 3,
+                           reranker=lambda q, ps: [scores[p] for p in ps], rerank_candidates=2)
+    # Only the first two candidates are reranked; the third keeps its place after them.
+    assert [h.chunk_id.int for h in out] == [2, 1, 3]
+    assert out[0].rerank_score == 0.9 and out[2].rerank_score is None
+
+
 # --- endpoint (no database) --------------------------------------------------------------------------------
 
 
@@ -48,7 +90,7 @@ def test_rrf_ties_are_broken_by_evidence_not_by_id():
 def client(monkeypatch):
     calls = []
 
-    def fake_search(conn, org, query, vector, mode, top_k, types):
+    def fake_search(conn, org, query, vector, mode, top_k, types, reranker=None, rerank_candidates=20):
         calls.append((org, query, vector is not None, mode, top_k, types))
         return []
 

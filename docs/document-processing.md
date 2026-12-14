@@ -56,7 +56,7 @@ cloud API.
 - **Pinned and verified.** Revision `5617a9f` of `BAAI/bge-m3`. Each file's size and SHA-256 (or git
   object id for small files) is checked; a file that does not match is refused. Only the ONNX export is
   used, because the PyTorch checkpoint is a pickle that can run code when it is loaded.
-- **Downloaded once.** About 2.3 GB, into the `models` Docker volume (`ai-service/.models` when run
+- **Downloaded once.** About 2.3 GB (plus 0.6 GB for the int8 reranker, see `retrieval.md`), into the `models` Docker volume (`ai-service/.models` when run
   outside Docker, which is git-ignored). With `AI_EMBEDDING_ALLOW_DOWNLOAD=false` the service never
   downloads; copy the files in yourself.
 - **Loaded in the background** at startup. `/health` is OK immediately. `GET /ai/v1/embeddings/status`

@@ -20,3 +20,6 @@ class EmbeddingStatus(BaseModel):
     model: str
     dimensions: int
     error: str | None = None
+    reranker_state: str = "disabled"
+    reranker_model: str | None = None
+    reranker_error: str | None = None

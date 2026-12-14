@@ -1,1 +1,1 @@
-"""reranking: implemented in later roadmap weeks."""
+"""reranking: cross-encoder reranking of retrieved chunks."""

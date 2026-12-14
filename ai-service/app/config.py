@@ -1,4 +1,5 @@
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -19,6 +20,11 @@ class Settings(BaseSettings):
     embedding_max_tokens: int = 1024  # chunks are ~350 tokens; longer input is cut and reported
     embedding_batch_size: int = 16
     embedding_threads: int = 0  # 0 = onnxruntime default (all cores)
+    # Local cross-encoder reranker (bge-reranker-v2-m3). int8 scores within 0.04 of fp32 and is ~6x faster
+    # (scripts/reranker_parity.py); files live next to the embedding model.
+    reranker_enabled: bool = True
+    reranker_variant: Literal["int8", "fp32"] = "int8"
+    reranker_candidates: int = 20
 
 
 @lru_cache

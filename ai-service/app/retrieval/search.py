@@ -15,6 +15,8 @@ section 14). Only documents with status Ready are searched.
 from __future__ import annotations
 
 import math
+import re
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Literal
 from uuid import UUID
@@ -54,6 +56,7 @@ class Hit:
     keyword_rank: int | None = None
     keyword_score: float | None = None
     score: float = 0.0  # fused (hybrid) or the single method's score
+    rerank_score: float | None = None  # cross-encoder relevance in [0, 1], when reranked
     matched_terms: list[str] = field(default_factory=list)
 
 
@@ -174,6 +177,13 @@ def rrf(dense_hits: list[Hit], keyword_hits: list[Hit], k: int = RRF_K) -> list[
 # --- entry point ------------------------------------------------------------------------------------------
 
 
+RERANK_CANDIDATES = 20
+MAX_PER_DOCUMENT = 3
+NEAR_DUPLICATE = 0.85  # Jaccard similarity of word 3-shingles
+
+Scorer = Callable[[str, list[str]], Sequence[float]]
+
+
 def search(
     conn: psycopg.Connection,
     org: UUID,
@@ -182,14 +192,57 @@ def search(
     mode: Mode = "hybrid",
     top_k: int = 8,
     types: list[str] | None = None,
+    reranker: Scorer | None = None,
+    rerank_candidates: int = RERANK_CANDIDATES,
 ) -> list[Hit]:
+    """Retrieve, optionally rerank, remove near-duplicates and cap passages per document, then cut to top_k."""
     with conn.transaction(), conn.cursor() as cur:
         dense_hits = dense(cur, org, query_vector, types, CANDIDATES) if mode != "keyword" and query_vector else []
         keyword_hits = keyword(cur, org, query, types, CANDIDATES) if mode != "dense" else []
         hits = {"dense": dense_hits, "keyword": keyword_hits}.get(mode) or rrf(dense_hits, keyword_hits)
-        hits = hits[:top_k]
+        # Headroom so that removing duplicates still leaves top_k results.
+        hits = hits[:max(rerank_candidates if reranker else 0, top_k * 3)]
         _attach_details(cur, org, hits)
-    return hits
+
+    if reranker and hits:
+        pool = hits[:rerank_candidates]
+        scores = reranker(query, [_passage(h) for h in pool])
+        for h, sc in zip(pool, scores, strict=True):
+            h.rerank_score = float(sc)
+        # Reranked candidates first, in reranker order; anything beyond the pool keeps its retrieval order.
+        hits = sorted(pool, key=lambda h: -(h.rerank_score or 0.0)) + hits[len(pool):]
+    return deduplicate(hits)[:top_k]
+
+
+def _passage(h: Hit) -> str:
+    return f"{h.section_title}\n{h.text}" if h.section_title else h.text
+
+
+def deduplicate(hits: list[Hit], max_per_document: int = MAX_PER_DOCUMENT) -> list[Hit]:
+    """Drop near-identical passages (e.g. the same paragraph repeated on every page) and cap how many passages
+    one document contributes, so one long document cannot crowd out other evidence. Keeps the given order."""
+    kept: list[Hit] = []
+    shingles: list[set[tuple[str, ...]]] = []
+    per_doc: dict[UUID, int] = {}
+    for h in hits:
+        sh = _shingles(h.text)
+        if any(_jaccard(sh, other) >= NEAR_DUPLICATE for other in shingles):
+            continue
+        if per_doc.get(h.document_id, 0) >= max_per_document:
+            continue
+        kept.append(h)
+        shingles.append(sh)
+        per_doc[h.document_id] = per_doc.get(h.document_id, 0) + 1
+    return kept
+
+
+def _shingles(text: str, n: int = 3) -> set[tuple[str, ...]]:
+    words = re.findall(r"\w+", text.lower())
+    return {tuple(words[i:i + n]) for i in range(max(1, len(words) - n + 1))}
+
+
+def _jaccard(a: set, b: set) -> float:
+    return len(a & b) / len(a | b) if a and b else 0.0
 
 
 def _attach_details(cur: psycopg.Cursor, org: UUID, hits: list[Hit]) -> None:

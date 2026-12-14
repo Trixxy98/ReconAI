@@ -7,9 +7,11 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.concurrency import run_in_threadpool
 
 from app.chunking.chunker import CHUNKER_VERSION, chunk
+from app.config import Settings, get_settings
 from app.embeddings.embedder import DIMENSIONS, EmbeddingRuntime
 from app.embeddings.model_files import MODEL_ID
 from app.extraction.extractor import ExtractedDocument, ExtractionError, extract
+from app.reranking.runtime import RerankerRuntime
 from app.retrieval import search as retrieval
 from app.schemas.documents import ChunkOut, ExtractResponse, IngestChunk, IngestResponse
 from app.schemas.embeddings import MAX_TEXT_CHARS, EmbeddingStatus, EmbedRequest, EmbedResponse
@@ -71,9 +73,19 @@ def embedding_runtime(request: Request) -> EmbeddingRuntime:
 Embeddings = Annotated[EmbeddingRuntime, Depends(embedding_runtime)]
 
 
+def reranker_runtime(request: Request) -> RerankerRuntime:
+    return request.app.state.reranker
+
+
+Reranker = Annotated[RerankerRuntime, Depends(reranker_runtime)]
+
+
 @router.get("/embeddings/status", response_model=EmbeddingStatus)
-def embedding_status(runtime: Embeddings) -> EmbeddingStatus:
-    return EmbeddingStatus(state=runtime.state, model=MODEL_ID, dimensions=DIMENSIONS, error=runtime.error)
+def embedding_status(runtime: Embeddings, rerank: Reranker) -> EmbeddingStatus:
+    return EmbeddingStatus(state=runtime.state, model=MODEL_ID, dimensions=DIMENSIONS, error=runtime.error,
+                           reranker_state=rerank.state,
+                           reranker_model=rerank.reranker.model_id if rerank.reranker else None,
+                           reranker_error=rerank.error)
 
 
 @router.post("/embeddings", response_model=EmbedResponse)
@@ -130,7 +142,8 @@ Db = Annotated[psycopg.Connection, Depends(database)]
 
 
 @router.post("/retrieval/search", response_model=SearchResponse)
-def search(req: SearchRequest, tenant: TenantId, runtime: Embeddings, conn: Db) -> SearchResponse:
+def search(req: SearchRequest, tenant: TenantId, runtime: Embeddings, rerank: Reranker, conn: Db,
+           settings: Annotated[Settings, Depends(get_settings)]) -> SearchResponse:
     """Hybrid (default), dense or keyword search in the caller's organisation only."""
     vector = None
     if req.mode != "keyword":
@@ -138,10 +151,18 @@ def search(req: SearchRequest, tenant: TenantId, runtime: Embeddings, conn: Db) 
             raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, f"Embedding model is {runtime.state}.",
                                 headers={"Retry-After": "30"})
         vector = runtime.embed([req.query])[0][0].tolist()
-    hits = retrieval.search(conn, tenant, req.query, vector, req.mode, req.top_k, req.document_types)
+    scorer = None
+    if req.rerank and rerank.state != "disabled":
+        if rerank.state != "ready" or rerank.reranker is None:
+            raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, f"Reranker is {rerank.state}.",
+                                headers={"Retry-After": "30"})
+        scorer = rerank.score
+    hits = retrieval.search(conn, tenant, req.query, vector, req.mode, req.top_k, req.document_types,
+                            reranker=scorer, rerank_candidates=settings.reranker_candidates)
     return SearchResponse(
         mode=req.mode,
         embedding_model=runtime.embedder.model_id if vector is not None and runtime.embedder else None,
+        reranker=rerank.reranker.model_id if scorer and rerank.reranker else None,
         results=[SearchHitOut(**h.__dict__) for h in hits],
     )
 

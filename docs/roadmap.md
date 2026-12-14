@@ -97,8 +97,8 @@ search uses PostgreSQL full-text search (built in, free); the reranker runs loca
 | Day | Task | Status |
 |---|---|---|
 | 1 | Keyword search (PostgreSQL full-text, `simple` config for English, Malay and identifiers) and hybrid retrieval in the AI service: `POST /ai/v1/retrieval/search`, tenant filter in SQL, document-type filter, reciprocal rank fusion; dense vs keyword vs hybrid measured | ✅ Done |
-| 2 | Local reranker (bge-reranker-v2-m3, pinned and hash-checked), duplicate removal; measured against day 1 | ⏭ Next |
-| 3 | Context assembly: bounded evidence context with source ids; backend search API for users with citations (FR08) | |
+| 2 | Local reranker (bge-reranker-v2-m3, pinned and hash-checked), duplicate removal; measured against day 1 | ✅ Done |
+| 3 | Context assembly: bounded evidence context with source ids; backend search API for users with citations (FR08) | ⏭ Next |
 | 4 | LLM integration: provider interface (Claude, Ollama), structured output, citation validation, untrusted-document handling; policy question answering with citations | |
 | 5 | Evaluation of answers (citation correctness, "no policy found" behaviour) with fake and real providers; docs | |
 

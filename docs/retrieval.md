@@ -5,7 +5,7 @@ backend sends `X-Internal-Api-Key` and the organisation from the user's JWT as `
 
 ```json
 {"query": "How much did Orkid Medical Supplies pay for INV-2026-12522?", "top_k": 8,
- "mode": "hybrid", "document_types": ["RemittanceAdvice", "Receipt"]}
+ "mode": "hybrid", "document_types": ["RemittanceAdvice", "Receipt"], "rerank": true}
 ```
 
 `mode` is `hybrid` (default), `dense` or `keyword`. `top_k` ranges from 1 to 20. Each result carries the
@@ -44,23 +44,52 @@ dense similarity, then chunk id.
 - Connections are read-only (`default_transaction_read_only`). The backend owns every write.
 - Only documents with status `Ready` are searched.
 
+## Reranking and duplicate removal
+
+After retrieval, the top **20** candidates are reordered by **bge-reranker-v2-m3**. This is a multilingual
+cross-encoder that reads the question and the passage together. It runs locally with onnxruntime, int8
+by default (`AI_RERANKER_VARIANT=fp32` switches to fp32). `rerank: false` skips it.
+
+Two steps follow the reranker:
+- **Near-duplicates** are dropped: word 3-shingle Jaccard ≥ 0.85, for example the same paragraph
+  repeated on every page.
+- **Passages per document** are capped at 3, so one long document cannot crowd out other evidence.
+
+**Provenance.** BAAI publishes only safetensors, which need PyTorch to run. The ONNX graph is the
+`onnx-community` export, pinned by revision and SHA-256. The tokenizer comes from the official BAAI
+repository. `scripts/reranker_parity.py` compared both against the official weights run with PyTorch:
+
+| Variant | Max score difference from the official model | Pair orderings kept | Time per pair (host CPU) |
+|---|---|---|---|
+| fp32 | 0.00000 | 4/4 | 257 ms |
+| int8 (default) | 0.040 | 4/4 | 39 ms |
+
+The `/ai/v1/embeddings/status` endpoint also reports `reranker_state`. While the reranker loads, reranked
+searches return 503.
+
 ## Measured (generated: `docs/evaluation/retrieval-smoke.md`)
 
-On 38 questions over the 32 synthetic documents:
+On 38 questions over the 32 synthetic documents (document-level ranks):
 
-| Questions | Dense hit@1 | Keyword hit@1 | Hybrid hit@1 |
-|---|---|---|---|
-| All | 87% | 84% | 87% |
-| Transactions (identifiers, amounts) | 91% | 100% | **100%** |
-| Policies | 91% | 73% | 82% |
-| Malay questions (3) | 100% | 33% | 67% |
+| Method | hit@1 | hit@3 | hit@5 | MRR | Time per search |
+|---|---|---|---|---|---|
+| Dense | 87% | 97% | 100% | 0.926 | 9 ms |
+| Keyword (BM25) | 84% | 97% | 97% | 0.908 | 7 ms |
+| Hybrid | 87% | 97% | 97% | 0.923 | 11 ms |
+| **Hybrid + rerank (int8)** | **89%** | **100%** | **100%** | **0.947** | 1.3 s (1.5–1.8 s in Docker) |
+| Hybrid + rerank (fp32) | 87% | 100% | 100% | 0.934 | 2.1 s |
 
-- Hybrid fixes the identifier questions.
-- Hybrid costs some accuracy where keywords cannot help: a Malay question about an English policy, or
-  the reverse. The question "When is an outstanding cheque treated as stale?" falls to rank 11, because
-  the answer is in the Malay policy.
-- Policies and historical cases on the same topic still compete.
-- These are the target of the day 2 reranker. This is a small corpus, and the rules were not tuned on
-  these questions.
+Times are measured on the host CPU and exclude query embedding.
 
-A search takes about 80 ms in Docker (embedding included).
+- Hybrid fixes the identifier questions: transactions reach 100% hit@1, against 91% for dense.
+- Reranking repairs what hybrid broke across languages:
+  - Malay questions: 3/3 first.
+  - The English question answered by the Malay policy rises from rank 11 to rank 2.
+- int8 and fp32 differ by one question, which is not meaningful on this sample.
+- Still weak: "past case of …" questions rank the related *policy* first and the case second. The
+  investigation flow (week 6) asks for historical cases with `document_types: ["HistoricalCase"]`
+  rather than relying on wording.
+- This is a small corpus, and nothing was tuned on these questions.
+
+The reranker costs about 1.5 s per search on CPU. That is acceptable for investigating an exception,
+and too slow for type-ahead, which should use `rerank: false`.

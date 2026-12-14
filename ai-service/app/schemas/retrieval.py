@@ -11,6 +11,7 @@ class SearchRequest(BaseModel):
     top_k: int = Field(default=8, ge=1, le=20)
     mode: Literal["hybrid", "dense", "keyword"] = "hybrid"
     document_types: list[DocumentType] | None = Field(default=None, max_length=7)
+    rerank: bool = True  # cross-encoder over the top candidates; skipped if the reranker is disabled
 
 
 class SearchHitOut(BaseModel):
@@ -28,9 +29,11 @@ class SearchHitOut(BaseModel):
     keyword_rank: int | None
     keyword_score: float | None
     matched_terms: list[str]
+    rerank_score: float | None
 
 
 class SearchResponse(BaseModel):
     mode: str
     embedding_model: str | None
+    reranker: str | None  # model that ordered the results, or null when not reranked
     results: list[SearchHitOut]
