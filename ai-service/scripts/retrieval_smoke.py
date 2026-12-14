@@ -8,8 +8,16 @@
    embeddings, is what keeps it out).
 3. Filtered dense searches must return the full k results (HNSW + WHERE can silently return fewer).
 
-Needs: docker compose up, documents loaded (tools/datagen/load_documents.py), the model in .models.
-Run:   cd ai-service && uv run python scripts/retrieval_smoke.py [--report ../docs/evaluation/retrieval-smoke.md]
+Run it **inside the AI service container**, so it measures the deployed runtime: int8 kernels differ between
+macOS and Linux, and reranker scores moved by ~0.02 between the two, enough to flip close rankings.
+Needs the documents loaded (tools/datagen/load_documents.py). From the repository root:
+
+  set -a; . ./.env; set +a; docker compose stop ai-service
+  docker compose run --rm --no-deps -v "$PWD/datasets:/datasets:ro" -v "$PWD/ai-service/scripts:/app/scripts:ro" \
+    -v "$PWD/docs/evaluation:/out" -e POSTGRES_PASSWORD \
+    -e SMOKE_DATABASE_URL="postgresql://reconai:$POSTGRES_PASSWORD@postgres:5432/reconai" \
+    ai-service /app/.venv/bin/python scripts/retrieval_smoke.py --report /out/retrieval-smoke.md
+  docker compose start ai-service
 """
 
 from __future__ import annotations
@@ -118,7 +126,7 @@ def main() -> int:
                 if r:
                     h1, h3, h5, mrr = metrics(r)
                     lines.append(f"| {group} | {len(r)} | {config} | {h1:.0%} | {h3:.0%} | {h5:.0%} | {mrr:.3f} |")
-        lines += ["", "Search time per question on the host CPU (query embedding not included; Docker is slower):", "",
+        lines += ["", "Search time per question where this ran (query embedding not included):", "",
                   "| Method | ms |", "|---|---|"]
         lines += [f"| {c} | {seconds[c] / len(queries) * 1000:.0f} |" for c in CONFIGS]
         lines += ["", f"{best}: questions where the expected document was not first:", "",

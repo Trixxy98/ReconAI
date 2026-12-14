@@ -8,6 +8,7 @@ const nav = [
   { to: '/transactions', label: 'Transactions' },
   { to: '/reconciliation', label: 'Reconciliation' },
   { to: '/documents', label: 'Documents' },
+  { to: '/search', label: 'Search' },
   { to: '/audit', label: 'Audit log' },
 ]
 

@@ -323,3 +323,28 @@ export type DocumentUploadResult =
   | { kind: 'uploaded'; document: DocumentInfo }
   | { kind: 'duplicate'; title: string; existingDocumentId: string }
   | { kind: 'failed'; title: string }
+
+// --- evidence search (FR08) ------------------------------------------------------------------------------
+
+export interface SearchResult {
+  documentId: string
+  chunkId: string
+  fileName: string
+  documentType: DocumentType
+  pageNumber: number | null
+  sectionTitle: string | null
+  text: string
+  citation: string
+  /** Reranker score in [0, 1]: how well the passage matches the question. Not a confidence in any conclusion. */
+  relevance: number | null
+  matchedTerms: string[]
+  foundByMeaning: boolean
+  foundByKeyword: boolean
+}
+
+export interface SearchResponse {
+  query: string
+  results: SearchResult[]
+  embeddingModel: string | null
+  reranker: string | null
+}

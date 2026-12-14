@@ -18,6 +18,7 @@ import type {
   OverlapMode,
   Paged,
   RunSummary,
+  SearchResponse,
   TransactionFilter,
   TransactionPage,
   TransactionSource,
@@ -159,6 +160,8 @@ export const api = {
   uploadDocument,
   downloadDocument,
   reprocessDocument: (id: string) => request<void>(`/documents/${id}/reprocess`, { method: 'POST' }),
+  search: (query: string, documentTypes?: DocumentType[]) =>
+    request<SearchResponse>('/search', { method: 'POST', body: JSON.stringify({ query, documentTypes, topK: 10 }) }),
   documentChunks: (id: string) => request<DocumentChunk[]>(`/documents/${id}/chunks`),
   runExceptions: (id: string, filter: ExceptionFilter) =>
     request<ExceptionReport>(`/reconciliation-runs/${id}/exceptions${query(filter)}`),

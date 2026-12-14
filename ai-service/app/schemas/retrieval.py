@@ -37,3 +37,29 @@ class SearchResponse(BaseModel):
     embedding_model: str | None
     reranker: str | None  # model that ordered the results, or null when not reranked
     results: list[SearchHitOut]
+
+
+class ContextRequest(SearchRequest):
+    max_chars: int = Field(default=12_000, ge=1_000, le=40_000)
+
+
+class SourceOut(BaseModel):
+    id: str  # S1, S2, ... the only ids an answer may cite
+    chunk_id: UUID
+    document_id: UUID
+    file_name: str
+    document_type: str
+    page_number: int | None
+    section_title: str | None
+    text: str
+    relevance: float | None
+    truncated: bool
+    citation: str
+
+
+class ContextResponse(BaseModel):
+    embedding_model: str | None
+    reranker: str | None
+    context: str
+    omitted: int
+    sources: list[SourceOut]

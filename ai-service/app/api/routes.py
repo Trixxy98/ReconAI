@@ -13,10 +13,18 @@ from app.embeddings.model_files import MODEL_ID
 from app.extraction.extractor import ExtractedDocument, ExtractionError, extract
 from app.reranking.runtime import RerankerRuntime
 from app.retrieval import search as retrieval
+from app.retrieval.context import assemble
 from app.schemas.documents import ChunkOut, ExtractResponse, IngestChunk, IngestResponse
 from app.schemas.embeddings import MAX_TEXT_CHARS, EmbeddingStatus, EmbedRequest, EmbedResponse
 from app.schemas.investigation import AnalyzeRequest, AnalyzeResponse
-from app.schemas.retrieval import SearchHitOut, SearchRequest, SearchResponse
+from app.schemas.retrieval import (
+    ContextRequest,
+    ContextResponse,
+    SearchHitOut,
+    SearchRequest,
+    SearchResponse,
+    SourceOut,
+)
 from app.security import TenantId, require_internal_caller
 
 MAX_DOCUMENT_BYTES = 20 * 1024 * 1024
@@ -145,6 +153,25 @@ Db = Annotated[psycopg.Connection, Depends(database)]
 def search(req: SearchRequest, tenant: TenantId, runtime: Embeddings, rerank: Reranker, conn: Db,
            settings: Annotated[Settings, Depends(get_settings)]) -> SearchResponse:
     """Hybrid (default), dense or keyword search in the caller's organisation only."""
+    hits, embedding_model, reranker_model = run_search(req, tenant, runtime, rerank, conn, settings)
+    return SearchResponse(mode=req.mode, embedding_model=embedding_model, reranker=reranker_model,
+                          results=[SearchHitOut(**h.__dict__) for h in hits])
+
+
+@router.post("/retrieval/context", response_model=ContextResponse)
+def context(req: ContextRequest, tenant: TenantId, runtime: Embeddings, rerank: Reranker, conn: Db,
+            settings: Annotated[Settings, Depends(get_settings)]) -> ContextResponse:
+    """Search, then assemble the bounded evidence context that an LLM would receive, with source ids."""
+    hits, embedding_model, reranker_model = run_search(req, tenant, runtime, rerank, conn, settings)
+    ctx = assemble(hits, req.max_chars)
+    return ContextResponse(
+        embedding_model=embedding_model, reranker=reranker_model, context=ctx.text, omitted=ctx.omitted,
+        sources=[SourceOut(**s.__dict__, citation=s.citation()) for s in ctx.sources],
+    )
+
+
+def run_search(req: SearchRequest, tenant, runtime: EmbeddingRuntime, rerank: RerankerRuntime, conn,
+               settings: Settings) -> tuple[list, str | None, str | None]:
     vector = None
     if req.mode != "keyword":
         if runtime.state != "ready" or runtime.embedder is None:
@@ -159,12 +186,9 @@ def search(req: SearchRequest, tenant: TenantId, runtime: Embeddings, rerank: Re
         scorer = rerank.score
     hits = retrieval.search(conn, tenant, req.query, vector, req.mode, req.top_k, req.document_types,
                             reranker=scorer, rerank_candidates=settings.reranker_candidates)
-    return SearchResponse(
-        mode=req.mode,
-        embedding_model=runtime.embedder.model_id if vector is not None and runtime.embedder else None,
-        reranker=rerank.reranker.model_id if scorer and rerank.reranker else None,
-        results=[SearchHitOut(**h.__dict__) for h in hits],
-    )
+    return (hits,
+            runtime.embedder.model_id if vector is not None and runtime.embedder else None,
+            rerank.reranker.model_id if scorer and rerank.reranker else None)
 
 
 @router.post("/investigations/analyze", response_model=AnalyzeResponse)

@@ -69,27 +69,34 @@ searches return 503.
 
 ## Measured (generated: `docs/evaluation/retrieval-smoke.md`)
 
-On 38 questions over the 32 synthetic documents (document-level ranks):
+On 38 questions over the 32 synthetic documents (document-level ranks). The evaluation ran **inside the AI
+service container** (see "Platform note" below):
 
 | Method | hit@1 | hit@3 | hit@5 | MRR | Time per search |
 |---|---|---|---|---|---|
-| Dense | 87% | 97% | 100% | 0.926 | 9 ms |
+| Dense | 87% | 97% | 100% | 0.926 | 13 ms |
 | Keyword (BM25) | 84% | 97% | 97% | 0.908 | 7 ms |
-| Hybrid | 87% | 97% | 97% | 0.923 | 11 ms |
-| **Hybrid + rerank (int8)** | **89%** | **100%** | **100%** | **0.947** | 1.3 s (1.5–1.8 s in Docker) |
-| Hybrid + rerank (fp32) | 87% | 100% | 100% | 0.934 | 2.1 s |
+| Hybrid | 87% | 97% | 97% | 0.923 | 12 ms |
+| **Hybrid + rerank (int8, default)** | 87% | **100%** | **100%** | **0.934** | 3.7 s in the evaluation run; 1.5–1.8 s measured on the live API |
+| Hybrid + rerank (fp32) | 87% | 100% | 100% | 0.934 | 9.5 s |
 
-Times are measured on the host CPU and exclude query embedding.
+Times exclude query embedding.
 
 - Hybrid fixes the identifier questions: transactions reach 100% hit@1, against 91% for dense.
-- Reranking repairs what hybrid broke across languages:
-  - Malay questions: 3/3 first.
-  - The English question answered by the Malay policy rises from rank 11 to rank 2.
-- int8 and fp32 differ by one question, which is not meaningful on this sample.
-- Still weak: "past case of …" questions rank the related *policy* first and the case second. The
-  investigation flow (week 6) asks for historical cases with `document_types: ["HistoricalCase"]`
-  rather than relying on wording.
+- Reranking puts the right document in the **top 3 for every question**. It does not raise hit@1.
+- The English question answered by the Malay policy rises from rank 11 (hybrid) to rank 2.
+- int8 and fp32 give identical results here, so int8 (2.6x faster) is the default.
+- Still weak:
+  - The Malay bank-charges question ranks the Malay timing-differences policy first.
+  - "Past case of …" questions rank the related *policy* first and the case second. The investigation
+    flow (week 6) asks for historical cases with `document_types: ["HistoricalCase"]` rather than
+    relying on wording.
 - This is a small corpus, and nothing was tuned on these questions.
 
-The reranker costs about 1.5 s per search on CPU. That is acceptable for investigating an exception,
-and too slow for type-ahead, which should use `rerank: false`.
+**Platform note.** The first run of this evaluation was on the macOS host and reported 89% hit@1 for the
+reranker (Malay 3/3). Inside the Linux container, the same int8 model scored the same pairs about 0.02
+differently, because quantised kernels differ by platform. That is enough to flip close rankings, so
+those host numbers did not describe the deployed service. The evaluation now runs in the container.
+
+The reranker costs seconds per search on CPU. That is acceptable for investigating an exception, and
+too slow for type-ahead, which should use `rerank: false`.
