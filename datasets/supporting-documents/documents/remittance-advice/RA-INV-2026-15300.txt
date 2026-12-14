@@ -1,0 +1,18 @@
+REMITTANCE ADVICE
+
+From: RCPT - JASMIN TEXT
+To: Demo Trading Sdn Bhd, Accounts Receivable
+Date: 15/07/2026
+Payment method: Cheque deposit
+Our payment reference: RCP-PAY-6925
+
+We have paid the following invoice:
+
+Invoice          Invoice date     Amount paid
+INV-2026-15300   15/06/2026       RM5,419.12
+
+Total paid: RM5,419.12
+Value date: 15/07/2026
+
+Please allocate this payment to the invoice above. For questions about this payment contact our
+accounts payable team and quote RCP-PAY-6925.

@@ -1,0 +1,18 @@
+REMITTANCE ADVICE
+
+From: RCPT - PERMATA IT
+To: Demo Trading Sdn Bhd, Accounts Receivable
+Date: 16/07/2026
+Payment method: Cheque deposit
+Our payment reference: RCP-PAY-2291
+
+We have paid the following invoice:
+
+Invoice          Invoice date     Amount paid
+INV-2026-14076   17/06/2026       RM216.63
+
+Total paid: RM216.63
+Value date: 17/07/2026
+
+Please allocate this payment to the invoice above. For questions about this payment contact our
+accounts payable team and quote RCP-PAY-2291.

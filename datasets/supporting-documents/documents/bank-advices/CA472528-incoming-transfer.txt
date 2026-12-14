@@ -1,0 +1,15 @@
+CREDIT ADVICE  CA472528
+
+Bank: Bank Contoh Berhad (fictional)
+Account holder: Demo Trading Sdn Bhd
+Date: 04/10/2026
+
+Incoming interbank transfer credited to your account.
+
+Statement description: IBG CR UNKNOWN 4128
+Amount: RM65.87
+Remitter name: SERI MURNI FOOD INDUSTRIES
+Remitter's bank: Bank Sampel Berhad (fictional)
+Payment details from remitter: "ADVANCE PAYMENT"
+
+The remitter did not provide an invoice number.

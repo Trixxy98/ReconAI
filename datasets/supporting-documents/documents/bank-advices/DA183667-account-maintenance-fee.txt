@@ -1,0 +1,13 @@
+DEBIT ADVICE  DA183667
+
+Bank: Bank Contoh Berhad (fictional)
+Account holder: Demo Trading Sdn Bhd
+Date: 01/12/2026
+
+We have debited your current account with the following charge:
+
+Description: ACCOUNT MAINTENANCE FEE
+Details: Account maintenance fee for balances below the minimum
+Amount: RM10.00
+
+This charge appears on your statement as "ACCOUNT MAINTENANCE FEE".

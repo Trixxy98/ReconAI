@@ -1,0 +1,18 @@
+REMITTANCE ADVICE
+
+From: RCPT - HARMONI CLEAN
+To: Demo Trading Sdn Bhd, Accounts Receivable
+Date: 13/11/2026
+Payment method: Cheque deposit
+Our payment reference: RCP-PAY-1711
+
+We have paid the following invoice:
+
+Invoice          Invoice date     Amount paid
+INV-2026-14238   15/10/2026       RM10,518.89
+
+Total paid: RM10,518.89
+Value date: 14/11/2026
+
+Please allocate this payment to the invoice above. For questions about this payment contact our
+accounts payable team and quote RCP-PAY-1711.

@@ -1,0 +1,33 @@
+file,document_type,title,event_id,scenario,bank_rows,cashbook_rows,purpose
+documents/policies/POL-01-bank-charges.md,Policy,Bank charges policy,,,,,Policy
+documents/policies/POL-02-polisi-perbezaan-masa.md,Policy,Polisi perbezaan masa (Malay),,,,,Policy (Malay)
+documents/policies/POL-03-reconciliation-review-and-approval.md,Policy,Bank reconciliation review and approval,,,,,Policy
+documents/policies/POL-04-ledger-error-correction.md,Policy,Correcting cashbook errors,,,,,Policy
+documents/policies/POL-05-unidentified-receipts-and-direct-debits.md,Policy,Unidentified receipts and direct debits,,,,,Policy
+documents/receipts/OR-81482-INV-2026-10222.txt,Receipt,Official receipt OR-81482 from Zamrud Consulting Group,EV-00117,amount_mismatch,3788,3580,Amount mismatch: supplier confirms the amount received
+documents/remittance-advice/RA-INV-2026-12522.txt,RemittanceAdvice,Remittance advice from Orkid Medical Supplies for INV-2026-12522,EV-01366,amount_mismatch,857,848,Amount mismatch: confirms the amount the customer paid
+documents/receipts/OR-14165-INV-2026-13113.txt,Receipt,Official receipt OR-14165 from Orkid Medical Supplies,EV-01697,amount_mismatch,357,344,Amount mismatch: supplier confirms the amount received
+documents/remittance-advice/RA-INV-2026-10058.txt,RemittanceAdvice,Remittance advice from Mutiara Logistik Sdn Bhd for INV-2026-10058,EV-00033,amount_mismatch,4226,4006,Amount mismatch: confirms the amount the customer paid
+documents/remittance-advice/RA-INV-2026-15367.txt,RemittanceAdvice,Remittance advice from Delima Packaging Sdn Bhd for INV-2026-15367,EV-02937,amount_mismatch,1978,1887,Amount mismatch: confirms the amount the customer paid
+documents/remittance-advice/RA-INV-2026-16706.txt,RemittanceAdvice,Remittance advice from Cahaya Electrical Works for INV-2026-16706,EV-03677,amount_mismatch,1783,1711,Amount mismatch: confirms the amount the customer paid
+documents/receipts/OR-38893-INV-2026-11118.txt,Receipt,Official receipt OR-38893 from Pelangi Office Supplies,EV-00593,amount_mismatch,1684,1610,Amount mismatch: supplier confirms the amount received
+documents/remittance-advice/RA-INV-2026-17890.txt,RemittanceAdvice,Remittance advice from Lestari Agro Supplies for INV-2026-17890,EV-04322,amount_mismatch,942,936,Amount mismatch: confirms the amount the customer paid
+documents/remittance-advice/RA-INV-2026-16253.txt,RemittanceAdvice,Remittance advice from Teratai Catering Services for INV-2026-16253,EV-03436,amount_mismatch,733,734,Amount mismatch: confirms the amount the customer paid
+documents/remittance-advice/RA-INV-2026-13549.txt,RemittanceAdvice,Remittance advice from Harmoni Cleaning Services for INV-2026-13549,EV-01969,amount_mismatch,3968,3773,Amount mismatch: confirms the amount the customer paid
+documents/remittance-advice/RA-INV-2026-15852.txt,RemittanceAdvice,Remittance advice from RCPT - UTAMA STEEL for INV-2026-15852,EV-03215,description_differs,988,962,Bank line has no invoice number: links the credit to the invoice
+documents/remittance-advice/RA-INV-2026-19398.txt,RemittanceAdvice,Remittance advice from RCPT - ORKID MEDICAL for INV-2026-19398,EV-05147,description_differs,4848,4592,Bank line has no invoice number: links the credit to the invoice
+documents/remittance-advice/RA-INV-2026-14238.txt,RemittanceAdvice,Remittance advice from RCPT - HARMONI CLEAN for INV-2026-14238,EV-02328,description_differs,3770,3583,Bank line has no invoice number: links the credit to the invoice
+documents/remittance-advice/RA-INV-2026-10856.txt,RemittanceAdvice,Remittance advice from RCPT - BUKIT INDAH for INV-2026-10856,EV-00463,description_differs,1617,1538,Bank line has no invoice number: links the credit to the invoice
+documents/remittance-advice/RA-INV-2026-14076.txt,RemittanceAdvice,Remittance advice from RCPT - PERMATA IT for INV-2026-14076,EV-02236,description_differs,433,426,Bank line has no invoice number: links the credit to the invoice
+documents/remittance-advice/RA-INV-2026-15300.txt,RemittanceAdvice,Remittance advice from RCPT - JASMIN TEXT for INV-2026-15300,EV-02902,description_differs,387,375,Bank line has no invoice number: links the credit to the invoice
+documents/bank-advices/DA338968-ibg-charges.txt,BankStatement,Bank debit advice DA338968: IBG CHARGES,EV-02750,bank_charge,4440,,Bank charge: the bank's notice of the fee
+documents/bank-advices/DA910620-ibg-charges.txt,BankStatement,Bank debit advice DA910620: IBG CHARGES,EV-01234,bank_charge,412,,Bank charge: the bank's notice of the fee
+documents/bank-advices/DA403445-stamp-duty.txt,BankStatement,Bank debit advice DA403445: STAMP DUTY,EV-03858,bank_charge,231,,Bank charge: the bank's notice of the fee
+documents/bank-advices/DA183667-account-maintenance-fee.txt,BankStatement,Bank debit advice DA183667: ACCOUNT MAINTENANCE FEE,EV-03371,bank_charge,4246,,Bank charge: the bank's notice of the fee
+documents/bank-advices/CA575435-incoming-transfer.txt,BankStatement,Bank credit advice CA575435: remitter details,EV-02746,bank_only,1493,,Unidentified credit: names the remitter
+documents/bank-advices/CA270555-incoming-transfer.txt,BankStatement,Bank credit advice CA270555: remitter details,EV-02440,bank_only,799,,Unidentified credit: names the remitter
+documents/bank-advices/CA472528-incoming-transfer.txt,BankStatement,Bank credit advice CA472528: remitter details,EV-03604,bank_only,2652,,Unidentified credit: names the remitter
+documents/historical-cases/HC-2026-031.md,HistoricalCase,HC-2026-031: Transposed amount on a supplier payment,,,,,Resolved past investigation
+documents/historical-cases/HC-2026-034.md,HistoricalCase,HC-2026-034: Receipt posted twice,,,,,Resolved past investigation
+documents/historical-cases/HC-2026-036.md,HistoricalCase,HC-2026-036: Unidentified transfer,,,,,Resolved past investigation
+documents/historical-cases/HC-2026-038.md,HistoricalCase,HC-2026-038: Cheque not presented for seven months,,,,,Resolved past investigation

@@ -1,0 +1,18 @@
+REMITTANCE ADVICE
+
+From: RCPT - UTAMA STEEL
+To: Demo Trading Sdn Bhd, Accounts Receivable
+Date: 04/08/2026
+Payment method: IBG transfer
+Our payment reference: RCP-PAY-7224
+
+We have paid the following invoice:
+
+Invoice          Invoice date     Amount paid
+INV-2026-15852   06/07/2026       RM2,405.22
+
+Total paid: RM2,405.22
+Value date: 05/08/2026
+
+Please allocate this payment to the invoice above. For questions about this payment contact our
+accounts payable team and quote RCP-PAY-7224.

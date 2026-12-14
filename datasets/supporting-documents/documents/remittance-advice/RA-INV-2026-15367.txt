@@ -1,0 +1,18 @@
+REMITTANCE ADVICE
+
+From: Delima Packaging Sdn Bhd
+To: Demo Trading Sdn Bhd, Accounts Receivable
+Date: 09/09/2026
+Payment method: Cheque deposit
+Our payment reference: DP-PAY-4811
+
+We have paid the following invoice:
+
+Invoice          Invoice date     Amount paid
+INV-2026-15367   10/08/2026       RM25,657.34
+
+Total paid: RM25,657.34
+Value date: 09/09/2026
+
+Please allocate this payment to the invoice above. For questions about this payment contact our
+accounts payable team and quote DP-PAY-4811.

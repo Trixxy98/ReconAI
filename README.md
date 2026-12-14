@@ -85,8 +85,9 @@ those tables but does not create them.
 
 ## Roadmap
 
-See [`docs/roadmap.md`](docs/roadmap.md). Status: **Weeks 1–3 done, milestone M1 reached**: import,
-normalisation, deterministic matching (rules 1–5), exception classification and a results dashboard.
+See [`docs/roadmap.md`](docs/roadmap.md). Status: **Weeks 1–4 done**. Milestone M1: import, normalisation,
+deterministic matching (rules 1–5), exception classification and a results dashboard. Week 4: document
+storage (SeaweedFS), extraction, chunking and local bge-m3 embeddings, processed in the background.
 
 | Document | Contents |
 |---|---|
@@ -94,6 +95,7 @@ normalisation, deterministic matching (rules 1–5), exception classification an
 | [`docs/evaluation/matching-report.md`](docs/evaluation/matching-report.md) | Generated evaluation against the proposal's targets |
 | [`docs/api-imports.md`](docs/api-imports.md), [`docs/api-reconciliation.md`](docs/api-reconciliation.md), [`docs/api-documents.md`](docs/api-documents.md) | APIs |
 | [`docs/document-processing.md`](docs/document-processing.md) | Text extraction, chunking and local bge-m3 embeddings for RAG |
+| [`docs/evaluation/retrieval-smoke.md`](docs/evaluation/retrieval-smoke.md) | Generated retrieval smoke test (quality and tenant isolation) |
 | [`docs/normalization.md`](docs/normalization.md), [`docs/datasets.md`](docs/datasets.md) | Normalisation, synthetic data and ground truth |
 
 ## Data policy

@@ -1,0 +1,39 @@
+query,expected_file,language,kind
+How are small bank service charges recorded in the cashbook?,documents/policies/POL-01-bank-charges.md,en,policy
+What evidence is needed before recording a bank charge above RM50?,documents/policies/POL-01-bank-charges.md,en,policy
+Bagaimana caj bank direkodkan dalam buku tunai?,documents/policies/POL-01-bank-charges.md,ms,policy
+Berapa lama deposit dalam transit boleh dibiarkan sebelum disiasat?,documents/policies/POL-02-polisi-perbezaan-masa.md,ms,policy
+When is an outstanding cheque treated as stale?,documents/policies/POL-02-polisi-perbezaan-masa.md,en,policy
+"Who approves an adjustment above RM5,000?",documents/policies/POL-03-reconciliation-review-and-approval.md,en,policy
+Can the AI post an adjustment without a person approving it?,documents/policies/POL-03-reconciliation-review-and-approval.md,en,policy
+How do we correct a payment keyed with two digits swapped?,documents/policies/POL-04-ledger-error-correction.md,en,policy
+Which voucher is reversed when a receipt was posted twice?,documents/policies/POL-04-ledger-error-correction.md,en,policy
+What do we do with a credit from an unknown payer?,documents/policies/POL-05-unidentified-receipts-and-direct-debits.md,en,policy
+Apa yang perlu dibuat jika ada debit terus tanpa mandat?,documents/policies/POL-05-unidentified-receipts-and-direct-debits.md,ms,policy
+Receipt from Zamrud Consulting Group for our payment of invoice INV-2026-10222,documents/receipts/OR-81482-INV-2026-10222.txt,en,transaction
+How much did Orkid Medical Supplies pay for invoice INV-2026-12522?,documents/remittance-advice/RA-INV-2026-12522.txt,en,transaction
+Receipt from Orkid Medical Supplies for our payment of invoice INV-2026-13113,documents/receipts/OR-14165-INV-2026-13113.txt,en,transaction
+How much did Mutiara Logistik Sdn Bhd pay for invoice INV-2026-10058?,documents/remittance-advice/RA-INV-2026-10058.txt,en,transaction
+How much did Delima Packaging Sdn Bhd pay for invoice INV-2026-15367?,documents/remittance-advice/RA-INV-2026-15367.txt,en,transaction
+How much did Cahaya Electrical Works pay for invoice INV-2026-16706?,documents/remittance-advice/RA-INV-2026-16706.txt,en,transaction
+Receipt from Pelangi Office Supplies for our payment of invoice INV-2026-11118,documents/receipts/OR-38893-INV-2026-11118.txt,en,transaction
+How much did Lestari Agro Supplies pay for invoice INV-2026-17890?,documents/remittance-advice/RA-INV-2026-17890.txt,en,transaction
+How much did Teratai Catering Services pay for invoice INV-2026-16253?,documents/remittance-advice/RA-INV-2026-16253.txt,en,transaction
+How much did Harmoni Cleaning Services pay for invoice INV-2026-13549?,documents/remittance-advice/RA-INV-2026-13549.txt,en,transaction
+How much did RCPT - UTAMA STEEL pay for invoice INV-2026-15852?,documents/remittance-advice/RA-INV-2026-15852.txt,en,transaction
+How much did RCPT - ORKID MEDICAL pay for invoice INV-2026-19398?,documents/remittance-advice/RA-INV-2026-19398.txt,en,transaction
+How much did RCPT - HARMONI CLEAN pay for invoice INV-2026-14238?,documents/remittance-advice/RA-INV-2026-14238.txt,en,transaction
+How much did RCPT - BUKIT INDAH pay for invoice INV-2026-10856?,documents/remittance-advice/RA-INV-2026-10856.txt,en,transaction
+How much did RCPT - PERMATA IT pay for invoice INV-2026-14076?,documents/remittance-advice/RA-INV-2026-14076.txt,en,transaction
+How much did RCPT - JASMIN TEXT pay for invoice INV-2026-15300?,documents/remittance-advice/RA-INV-2026-15300.txt,en,transaction
+Bank advice for the ibg charges of RM0.10 on 08/12/2026,documents/bank-advices/DA338968-ibg-charges.txt,en,transaction
+Bank advice for the ibg charges of RM0.10 on 16/07/2026,documents/bank-advices/DA910620-ibg-charges.txt,en,transaction
+Bank advice for the stamp duty of RM0.15 on 09/07/2026,documents/bank-advices/DA403445-stamp-duty.txt,en,transaction
+Bank advice for the account maintenance fee of RM10.00 on 01/12/2026,documents/bank-advices/DA183667-account-maintenance-fee.txt,en,transaction
+"Who sent the unidentified transfer of RM1,700.00 (IBG CR UNKNOWN 2752)?",documents/bank-advices/CA575435-incoming-transfer.txt,en,transaction
+"Who sent the unidentified transfer of RM34,325.66 (IBG CR UNKNOWN 1914)?",documents/bank-advices/CA270555-incoming-transfer.txt,en,transaction
+Who sent the unidentified transfer of RM65.87 (IBG CR UNKNOWN 4128)?,documents/bank-advices/CA472528-incoming-transfer.txt,en,transaction
+Past case where a supplier payment was keyed with swapped digits,documents/historical-cases/HC-2026-031.md,en,case
+Past case of a receipt recorded twice in the cashbook,documents/historical-cases/HC-2026-034.md,en,case
+Past case of an unidentified bank credit,documents/historical-cases/HC-2026-036.md,en,case
+Past case of a stale outstanding cheque,documents/historical-cases/HC-2026-038.md,en,case

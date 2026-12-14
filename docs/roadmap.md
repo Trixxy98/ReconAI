@@ -71,4 +71,20 @@ leaves the system.
 | 2 | AI service: text extraction (PDF, DOCX, TXT/MD) and chunking with page and section metadata | ✅ Done |
 | 3 | bge-m3 embeddings in the AI service; migrate `document_chunks.embedding` to vector(1024) | ✅ Done |
 | 4 | Ingestion pipeline: backend triggers processing, status Uploaded → Processing → Ready/Failed; documents page in the frontend | ✅ Done |
-| 5 | Synthetic documents (policies, remittance advice, receipts tied to the dataset) and a tenant-filtered retrieval smoke test | ⏭ Next |
+| 5 | Synthetic documents (policies, remittance advice, receipts tied to the dataset) and a tenant-filtered retrieval smoke test | ✅ Done |
+
+Week 4 result: documents go from upload to searchable passages on this server. In the retrieval smoke
+test (`docs/evaluation/retrieval-smoke.md`), dense search alone finds the right document first for 87% of
+38 questions and in the top 5 for all of them. A canary document of another organisation is never
+returned to Demo Trading.
+
+Found on the way, for week 5:
+- Policies and historical cases on the same topic compete (e.g. "stale cheque" policy vs the stale cheque
+  case). Filtering by document type, or a reranker, should separate them.
+- Exact identifiers (invoice numbers) are a weak spot of dense vectors: one remittance-advice question
+  ranked a receipt first. Hybrid search (dense + keyword/BM25) is the planned fix.
+- `hnsw.iterative_scan = relaxed_order` (pgvector 0.8) is needed so a tenant-filtered HNSW search still
+  returns k rows; the week 5 search must set it.
+- The dev database still holds three ad-hoc test files from day 4 (`policy4.pdf`, `policy.docx`,
+  `advice.md`); the smoke test searches only the dataset documents. There is no delete endpoint yet.
+

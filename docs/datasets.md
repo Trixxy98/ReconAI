@@ -57,3 +57,32 @@ Regenerate it instead.
 | Expected matches | 4,523 (219 ambiguous) |
 | Bank exceptions | 467 |
 | Cashbook exceptions | 379 |
+
+## Supporting documents (RAG evidence)
+
+```bash
+python3 tools/datagen/docgen.py                    # after datagen.py; checks the CSV hashes first
+set -a; . ./.env; set +a
+python3 tools/datagen/load_documents.py            # upload through the API as admin@demo.test
+python3 tools/datagen/load_documents.py --email admin@other.test \
+    --files datasets/supporting-documents/canary/*.md --type Policy
+cd ai-service && uv run python scripts/retrieval_smoke.py --report ../docs/evaluation/retrieval-smoke.md
+```
+
+| Kind | Count | Tied to |
+|---|---|---|
+| Policies (4 English, 1 Malay) | 5 | — |
+| Remittance advice | 13 | 7 amount-mismatch receipts (states the true amount) and 6 bank credits without an invoice number |
+| Official receipts from suppliers | 3 | amount-mismatch payments |
+| Bank debit/credit advices | 7 | 4 bank charges and 3 unidentified credits (names the remitter) |
+| Historical cases (June 2026) | 4 | — |
+
+- `manifest.csv` lists each file with its event id and bank/cashbook row numbers.
+- `retrieval_queries.csv` holds 38 questions (35 English, 3 Malay), each with the file that should
+  answer it.
+- `canary/` holds one document for the other organisation, used to prove that search never crosses
+  tenants.
+- Tests (`tools/datagen/test_docgen.py`) check that every linked document quotes its bank row's amount
+  and date. For amount mismatches, the document must state the bank amount, never the wrongly keyed
+  cashbook amount.
+

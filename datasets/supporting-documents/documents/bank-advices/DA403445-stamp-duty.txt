@@ -1,0 +1,13 @@
+DEBIT ADVICE  DA403445
+
+Bank: Bank Contoh Berhad (fictional)
+Account holder: Demo Trading Sdn Bhd
+Date: 09/07/2026
+
+We have debited your current account with the following charge:
+
+Description: STAMP DUTY
+Details: Stamp duty on cheques and instruments under the Stamp Act 1949
+Amount: RM0.15
+
+This charge appears on your statement as "STAMP DUTY".

@@ -1,0 +1,18 @@
+REMITTANCE ADVICE
+
+From: Lestari Agro Supplies
+To: Demo Trading Sdn Bhd, Accounts Receivable
+Date: 03/08/2026
+Payment method: Cheque deposit
+Our payment reference: LAS-PAY-8359
+
+We have paid the following invoice:
+
+Invoice          Invoice date     Amount paid
+INV-2026-17890   05/07/2026       RM6,682.68
+
+Total paid: RM6,682.68
+Value date: 04/08/2026
+
+Please allocate this payment to the invoice above. For questions about this payment contact our
+accounts payable team and quote LAS-PAY-8359.

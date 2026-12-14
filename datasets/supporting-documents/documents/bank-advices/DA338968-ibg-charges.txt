@@ -1,0 +1,13 @@
+DEBIT ADVICE  DA338968
+
+Bank: Bank Contoh Berhad (fictional)
+Account holder: Demo Trading Sdn Bhd
+Date: 08/12/2026
+
+We have debited your current account with the following charge:
+
+Description: IBG CHARGES
+Details: Interbank GIRO transfer fee
+Amount: RM0.10
+
+This charge appears on your statement as "IBG CHARGES".

@@ -1,0 +1,18 @@
+REMITTANCE ADVICE
+
+From: RCPT - BUKIT INDAH
+To: Demo Trading Sdn Bhd, Accounts Receivable
+Date: 26/08/2026
+Payment method: IBG transfer
+Our payment reference: RCP-PAY-9785
+
+We have paid the following invoice:
+
+Invoice          Invoice date     Amount paid
+INV-2026-10856   28/07/2026       RM8,303.84
+
+Total paid: RM8,303.84
+Value date: 27/08/2026
+
+Please allocate this payment to the invoice above. For questions about this payment contact our
+accounts payable team and quote RCP-PAY-9785.

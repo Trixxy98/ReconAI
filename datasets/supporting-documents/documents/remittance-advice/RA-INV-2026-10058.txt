@@ -1,0 +1,18 @@
+REMITTANCE ADVICE
+
+From: Mutiara Logistik Sdn Bhd
+To: Demo Trading Sdn Bhd, Accounts Receivable
+Date: 30/11/2026
+Payment method: IBG transfer
+Our payment reference: ML-PAY-1488
+
+We have paid the following invoice:
+
+Invoice          Invoice date     Amount paid
+INV-2026-10058   31/10/2026       RM82.69
+
+Total paid: RM82.69
+Value date: 30/11/2026
+
+Please allocate this payment to the invoice above. For questions about this payment contact our
+accounts payable team and quote ML-PAY-1488.

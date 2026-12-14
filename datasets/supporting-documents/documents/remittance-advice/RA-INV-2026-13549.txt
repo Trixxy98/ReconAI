@@ -1,0 +1,18 @@
+REMITTANCE ADVICE
+
+From: Harmoni Cleaning Services
+To: Demo Trading Sdn Bhd, Accounts Receivable
+Date: 21/11/2026
+Payment method: DuitNow transfer
+Our payment reference: HCS-PAY-6574
+
+We have paid the following invoice:
+
+Invoice          Invoice date     Amount paid
+INV-2026-13549   22/10/2026       RM10,527.08
+
+Total paid: RM10,527.08
+Value date: 21/11/2026
+
+Please allocate this payment to the invoice above. For questions about this payment contact our
+accounts payable team and quote HCS-PAY-6574.
