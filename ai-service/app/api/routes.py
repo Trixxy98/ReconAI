@@ -1,6 +1,8 @@
 import logging
+from collections.abc import Iterator
 from typing import Annotated
 
+import psycopg
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.concurrency import run_in_threadpool
 
@@ -8,9 +10,11 @@ from app.chunking.chunker import CHUNKER_VERSION, chunk
 from app.embeddings.embedder import DIMENSIONS, EmbeddingRuntime
 from app.embeddings.model_files import MODEL_ID
 from app.extraction.extractor import ExtractedDocument, ExtractionError, extract
+from app.retrieval import search as retrieval
 from app.schemas.documents import ChunkOut, ExtractResponse, IngestChunk, IngestResponse
 from app.schemas.embeddings import MAX_TEXT_CHARS, EmbeddingStatus, EmbedRequest, EmbedResponse
 from app.schemas.investigation import AnalyzeRequest, AnalyzeResponse
+from app.schemas.retrieval import SearchHitOut, SearchRequest, SearchResponse
 from app.security import TenantId, require_internal_caller
 
 MAX_DOCUMENT_BYTES = 20 * 1024 * 1024
@@ -117,9 +121,29 @@ async def ingest_document(
     )
 
 
-@router.post("/retrieval/search")
-def search(tenant: TenantId) -> None:  # Week 5
-    raise HTTPException(status.HTTP_501_NOT_IMPLEMENTED, NOT_YET)
+def database(request: Request) -> Iterator[psycopg.Connection]:
+    with request.app.state.db.connection(timeout=10) as conn:
+        yield conn
+
+
+Db = Annotated[psycopg.Connection, Depends(database)]
+
+
+@router.post("/retrieval/search", response_model=SearchResponse)
+def search(req: SearchRequest, tenant: TenantId, runtime: Embeddings, conn: Db) -> SearchResponse:
+    """Hybrid (default), dense or keyword search in the caller's organisation only."""
+    vector = None
+    if req.mode != "keyword":
+        if runtime.state != "ready" or runtime.embedder is None:
+            raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, f"Embedding model is {runtime.state}.",
+                                headers={"Retry-After": "30"})
+        vector = runtime.embed([req.query])[0][0].tolist()
+    hits = retrieval.search(conn, tenant, req.query, vector, req.mode, req.top_k, req.document_types)
+    return SearchResponse(
+        mode=req.mode,
+        embedding_model=runtime.embedder.model_id if vector is not None and runtime.embedder else None,
+        results=[SearchHitOut(**h.__dict__) for h in hits],
+    )
 
 
 @router.post("/investigations/analyze", response_model=AnalyzeResponse)

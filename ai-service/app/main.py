@@ -6,6 +6,7 @@ from fastapi import FastAPI
 
 from app.api.routes import router
 from app.config import get_settings
+from app.db import create_pool
 from app.embeddings.embedder import DIMENSIONS, EmbeddingRuntime
 
 logging.basicConfig(level=logging.INFO)
@@ -18,12 +19,14 @@ def create_app() -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        app.state.db.open(wait=False)  # connects in the background; search fails cleanly until the DB is up
         if settings.embedding_enabled:
             app.state.embeddings.start(
                 settings.embedding_model_dir, settings.embedding_allow_download, settings.embedding_max_tokens,
                 settings.embedding_batch_size, settings.embedding_threads,
             )
         yield
+        app.state.db.close()
 
     app = FastAPI(
         lifespan=lifespan,
@@ -33,6 +36,7 @@ def create_app() -> FastAPI:
         redoc_url=None,
     )
     app.state.embeddings = EmbeddingRuntime()
+    app.state.db = create_pool(settings.database_url)
     app.include_router(router)
 
     @app.get("/health")

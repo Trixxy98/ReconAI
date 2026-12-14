@@ -5,8 +5,8 @@
 | 1 | Monorepo, Docker Compose, schema + migration, JWT auth, roles, tenant isolation, audit, skeleton AI service, React login/dashboard | ✅ Done |
 | 2 | **Synthetic dataset generator + ground truth**, bank/cashbook CSV/XLSX import, validation, normalisation, duplicate-import detection | ✅ Done |
 | 3 | Matching rules 1–5, unmatched list, results dashboard → **M1** | ✅ Done |
-| 4 | Document upload → object storage (SeaweedFS), extraction, chunking, embeddings (bge-m3), pgvector | 🚧 In progress |
-| 5 | Hybrid retrieval, reranking, context assembly, LLM integration | |
+| 4 | Document upload → object storage (SeaweedFS), extraction, chunking, embeddings (bge-m3), pgvector | ✅ Done |
+| 5 | Hybrid retrieval, reranking, context assembly, LLM integration | 🚧 In progress |
 | 6 | Unmatched → RAG investigation, citations, uncertainty → **M2** | |
 | 7 | Approve/reject workflow, investigation status, audit coverage, permission checks | |
 | 8 | Evaluation (matching + RAG metrics), hallucination & tenant-isolation tests, deploy → **M3** | |
@@ -87,4 +87,18 @@ Found on the way, for week 5:
   returns k rows; the week 5 search must set it.
 - The dev database still holds three ad-hoc test files from day 4 (`policy4.pdf`, `policy.docx`,
   `advice.md`); the smoke test searches only the dataset documents. There is no delete endpoint yet.
+
+## Week 5: daily breakdown
+
+Decisions (2026-12-14): the LLM sits behind one interface with two providers, **Claude** (Anthropic API,
+the user's main choice) and **Ollama** (local, free, default model `qwen3:4b`), chosen in `.env`. Keyword
+search uses PostgreSQL full-text search (built in, free); the reranker runs locally like the embeddings.
+
+| Day | Task | Status |
+|---|---|---|
+| 1 | Keyword search (PostgreSQL full-text, `simple` config for English, Malay and identifiers) and hybrid retrieval in the AI service: `POST /ai/v1/retrieval/search`, tenant filter in SQL, document-type filter, reciprocal rank fusion; dense vs keyword vs hybrid measured | ✅ Done |
+| 2 | Local reranker (bge-reranker-v2-m3, pinned and hash-checked), duplicate removal; measured against day 1 | ⏭ Next |
+| 3 | Context assembly: bounded evidence context with source ids; backend search API for users with citations (FR08) | |
+| 4 | LLM integration: provider interface (Claude, Ollama), structured output, citation validation, untrusted-document handling; policy question answering with citations | |
+| 5 | Evaluation of answers (citation correctness, "no policy found" behaviour) with fake and real providers; docs | |
 

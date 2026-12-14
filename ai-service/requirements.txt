@@ -64,6 +64,8 @@ psycopg==3.3.9
     # via reconai-ai-service
 psycopg-binary==3.3.9 ; implementation_name != 'pypy'
     # via psycopg
+psycopg-pool==3.3.4
+    # via reconai-ai-service
 pydantic==2.14.4
     # via
     #   fastapi
@@ -103,6 +105,7 @@ typing-extensions==4.16.0
     #   huggingface-hub
     #   opentelemetry-api
     #   psycopg
+    #   psycopg-pool
     #   pydantic
     #   pydantic-core
     #   pydantic-settings

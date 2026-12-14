@@ -68,7 +68,18 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
         }
         chunk.Property(x => x.Embedding).HasColumnType($"vector({EmbeddingDimensions})");
         chunk.HasIndex(x => x.Embedding).HasMethod("hnsw").HasOperators("vector_cosine_ops");
+
+        // Keyword search. Read by the AI service only; the application never sets it (shadow property).
+        // reconai_search_text() is created by migration KeywordSearch; the AI service tokenises queries with
+        // the same function, so the index and the queries always agree.
+        chunk.Property<NpgsqlTypes.NpgsqlTsVector>(SearchVectorColumn)
+            .HasComputedColumnSql(
+                "to_tsvector('simple'::regconfig, reconai_search_text(coalesce(section_title, '') || ' ' || chunk_text))",
+                stored: true);
+        chunk.HasIndex(SearchVectorColumn).HasMethod("gin");
     }
+
+    public const string SearchVectorColumn = "SearchVector";
 
     private void ApplyTenantFilter<T>(ModelBuilder modelBuilder) where T : class, ITenantOwned
     {

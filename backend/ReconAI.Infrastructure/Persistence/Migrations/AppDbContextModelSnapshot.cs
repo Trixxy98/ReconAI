@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
+using NpgsqlTypes;
 using Pgvector;
 using ReconAI.Infrastructure.Persistence;
 
@@ -480,6 +481,12 @@ namespace ReconAI.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("page_number");
 
+                    b.Property<NpgsqlTsVector>("SearchVector")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("tsvector")
+                        .HasColumnName("search_vector")
+                        .HasComputedColumnSql("to_tsvector('simple'::regconfig, reconai_search_text(coalesce(section_title, '') || ' ' || chunk_text))", true);
+
                     b.Property<string>("SectionTitle")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
@@ -496,6 +503,11 @@ namespace ReconAI.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("OrganizationId")
                         .HasDatabaseName("ix_document_chunks_organization_id");
+
+                    b.HasIndex("SearchVector")
+                        .HasDatabaseName("ix_document_chunks_search_vector");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("SearchVector"), "gin");
 
                     b.HasIndex("DocumentId", "ChunkIndex")
                         .IsUnique()
