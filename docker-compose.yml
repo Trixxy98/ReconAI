@@ -66,6 +66,13 @@ services:
       AI_DATABASE_URL: postgresql://reconai:${POSTGRES_PASSWORD}@postgres:5432/reconai
       # bge-m3 (ONNX, ~2.3 GB) is downloaded once into the volume from a pinned revision and hash-checked.
       AI_EMBEDDING_MODEL_DIR: /models
+      # LLM for explanations only: claude (sends question + retrieved evidence to the Anthropic API),
+      # ollama (local; run `ollama serve` on the host) or disabled.
+      AI_LLM_PROVIDER: ${AI_LLM_PROVIDER:-claude}
+      AI_LLM_MODEL: ${AI_LLM_MODEL:-}
+      AI_OLLAMA_URL: ${AI_OLLAMA_URL:-http://host.docker.internal:11434}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    extra_hosts: ["host.docker.internal:host-gateway"]
     volumes:
       - models:/models
     # Internal only: reachable by the backend on the compose network, exposed to localhost for debugging.

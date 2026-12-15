@@ -95,6 +95,7 @@ storage (SeaweedFS), extraction, chunking and local bge-m3 embeddings, processed
 | [`docs/evaluation/matching-report.md`](docs/evaluation/matching-report.md) | Generated evaluation against the proposal's targets |
 | [`docs/api-imports.md`](docs/api-imports.md), [`docs/api-reconciliation.md`](docs/api-reconciliation.md), [`docs/api-documents.md`](docs/api-documents.md) | APIs |
 | [`docs/document-processing.md`](docs/document-processing.md) | Text extraction, chunking and local bge-m3 embeddings for RAG |
+| [`docs/llm.md`](docs/llm.md) | LLM providers (Claude, Ollama), grounded policy answers and their checks |
 | [`docs/api-search.md`](docs/api-search.md) | Evidence search with citations (FR08) and the LLM evidence context |
 | [`docs/retrieval.md`](docs/retrieval.md) | Hybrid retrieval: dense, BM25 keyword, fusion, tenant filter |
 | [`docs/evaluation/retrieval-smoke.md`](docs/evaluation/retrieval-smoke.md) | Generated retrieval smoke test (quality and tenant isolation) |

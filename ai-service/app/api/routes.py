@@ -11,9 +11,13 @@ from app.config import Settings, get_settings
 from app.embeddings.embedder import DIMENSIONS, EmbeddingRuntime
 from app.embeddings.model_files import MODEL_ID
 from app.extraction.extractor import ExtractedDocument, ExtractionError, extract
+from app.generation.answer import PROMPT_VERSION
+from app.generation.answer import answer as grounded_answer
+from app.generation.providers import LlmProvider, LlmUnavailable
 from app.reranking.runtime import RerankerRuntime
 from app.retrieval import search as retrieval
 from app.retrieval.context import assemble
+from app.schemas.answers import ClaimOut, PolicyAnswer, PolicyQuestion, RejectedClaimOut
 from app.schemas.documents import ChunkOut, ExtractResponse, IngestChunk, IngestResponse
 from app.schemas.embeddings import MAX_TEXT_CHARS, EmbeddingStatus, EmbedRequest, EmbedResponse
 from app.schemas.investigation import AnalyzeRequest, AnalyzeResponse
@@ -88,12 +92,24 @@ def reranker_runtime(request: Request) -> RerankerRuntime:
 Reranker = Annotated[RerankerRuntime, Depends(reranker_runtime)]
 
 
+def llm_provider(request: Request) -> LlmProvider:
+    provider: LlmProvider | None = request.app.state.llm
+    if provider is None:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "No LLM is configured (AI_LLM_PROVIDER=disabled).")
+    return provider
+
+
+Llm = Annotated[LlmProvider, Depends(llm_provider)]
+
+
 @router.get("/embeddings/status", response_model=EmbeddingStatus)
-def embedding_status(runtime: Embeddings, rerank: Reranker) -> EmbeddingStatus:
+def embedding_status(runtime: Embeddings, rerank: Reranker, request: Request) -> EmbeddingStatus:
     return EmbeddingStatus(state=runtime.state, model=MODEL_ID, dimensions=DIMENSIONS, error=runtime.error,
                            reranker_state=rerank.state,
                            reranker_model=rerank.reranker.model_id if rerank.reranker else None,
-                           reranker_error=rerank.error)
+                           reranker_error=rerank.error,
+                           llm_provider=request.app.state.llm.name if request.app.state.llm else "disabled",
+                           llm_model=request.app.state.llm.model if request.app.state.llm else None)
 
 
 @router.post("/embeddings", response_model=EmbedResponse)
@@ -189,6 +205,34 @@ def run_search(req: SearchRequest, tenant, runtime: EmbeddingRuntime, rerank: Re
     return (hits,
             runtime.embedder.model_id if vector is not None and runtime.embedder else None,
             rerank.reranker.model_id if scorer and rerank.reranker else None)
+
+
+@router.post("/answers/policy", response_model=PolicyAnswer)
+def policy_answer(req: PolicyQuestion, tenant: TenantId, runtime: Embeddings, rerank: Reranker, conn: Db, llm: Llm,
+                  settings: Annotated[Settings, Depends(get_settings)]) -> PolicyAnswer:
+    """Answer a question from this organisation's documents, with checked citations. Explains only."""
+    search_req = SearchRequest(query=req.question, top_k=req.top_k, document_types=req.document_types)
+    hits, embedding_model, reranker_model = run_search(search_req, tenant, runtime, rerank, conn, settings)
+    ctx = assemble(hits)
+    try:
+        result = grounded_answer(req.question, ctx, llm)
+    except LlmUnavailable as e:
+        log.warning("LLM unavailable: %s", e)
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(e), headers={"Retry-After": "30"}) from e
+    log.info("policy answer: status=%s claims=%d rejected=%d model=%s tokens=%s/%s %sms", result.status,
+             len(result.claims), len(result.rejected), result.model, result.input_tokens, result.output_tokens,
+             result.latency_ms)
+    return PolicyAnswer(
+        status=result.status,
+        claims=[ClaimOut(statement=c.statement, source_ids=c.source_ids) for c in result.claims],
+        rejected_claims=[RejectedClaimOut(statement=c.statement, source_ids=c.source_ids, reason=c.reason)
+                         for c in result.rejected],
+        missing=result.missing,
+        sources=[SourceOut(**s.__dict__, citation=s.citation()) for s in ctx.sources],
+        provider=llm.name, model=result.model, prompt_version=PROMPT_VERSION,
+        embedding_model=embedding_model, reranker=reranker_model,
+        input_tokens=result.input_tokens, output_tokens=result.output_tokens, latency_ms=result.latency_ms,
+    )
 
 
 @router.post("/investigations/analyze", response_model=AnalyzeResponse)

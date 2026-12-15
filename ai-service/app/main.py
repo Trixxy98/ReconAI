@@ -8,6 +8,7 @@ from app.api.routes import router
 from app.config import get_settings
 from app.db import create_pool
 from app.embeddings.embedder import DIMENSIONS, EmbeddingRuntime
+from app.generation.providers import create_provider
 from app.reranking.runtime import RerankerRuntime
 
 logging.basicConfig(level=logging.INFO)
@@ -42,6 +43,7 @@ def create_app() -> FastAPI:
     app.state.embeddings = EmbeddingRuntime()
     app.state.reranker = RerankerRuntime()
     app.state.db = create_pool(settings.database_url)
+    app.state.llm = create_provider(settings)
     app.include_router(router)
 
     @app.get("/health")

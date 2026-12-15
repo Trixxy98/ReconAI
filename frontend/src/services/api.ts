@@ -19,6 +19,7 @@ import type {
   Paged,
   RunSummary,
   SearchResponse,
+  PolicyAnswer,
   TransactionFilter,
   TransactionPage,
   TransactionSource,
@@ -162,6 +163,8 @@ export const api = {
   reprocessDocument: (id: string) => request<void>(`/documents/${id}/reprocess`, { method: 'POST' }),
   search: (query: string, documentTypes?: DocumentType[]) =>
     request<SearchResponse>('/search', { method: 'POST', body: JSON.stringify({ query, documentTypes, topK: 10 }) }),
+  askPolicy: (question: string, documentTypes?: DocumentType[]) =>
+    request<PolicyAnswer>('/answers/policy', { method: 'POST', body: JSON.stringify({ question, documentTypes }) }),
   documentChunks: (id: string) => request<DocumentChunk[]>(`/documents/${id}/chunks`),
   runExceptions: (id: string, filter: ExceptionFilter) =>
     request<ExceptionReport>(`/reconciliation-runs/${id}/exceptions${query(filter)}`),

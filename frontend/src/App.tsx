@@ -5,6 +5,7 @@ import { LoginPage } from './features/auth/LoginPage'
 import { DashboardPage } from './features/dashboard/DashboardPage'
 import { DocumentsPage } from './features/documents/DocumentsPage'
 import { SearchPage } from './features/documents/SearchPage'
+import { AskPage } from './features/documents/AskPage'
 import { ImportsPage } from './features/imports/ImportsPage'
 import { ReconciliationPage } from './features/reconciliation/ReconciliationPage'
 import { RunPage } from './features/reconciliation/RunPage'
@@ -31,6 +32,7 @@ export default function App() {
             <Route path="/reconciliation/:id" element={<RunPage />} />
             <Route path="/documents" element={<DocumentsPage />} />
             <Route path="/search" element={<SearchPage />} />
+            <Route path="/ask" element={<AskPage />} />
             <Route path="/audit" element={<AuditPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

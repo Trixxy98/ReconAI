@@ -23,3 +23,5 @@ class EmbeddingStatus(BaseModel):
     reranker_state: str = "disabled"
     reranker_model: str | None = None
     reranker_error: str | None = None
+    llm_provider: str = "disabled"
+    llm_model: str | None = None

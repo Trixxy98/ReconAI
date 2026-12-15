@@ -43,6 +43,8 @@ public static class DependencyInjection
             c.Timeout = TimeSpan.FromSeconds(ai.GetValue(nameof(AiServiceOptions.TimeoutSeconds), 900)));
         // Interactive: a reranked search takes ~2 s on CPU; fail fast instead of hanging the user's request.
         services.AddHttpClient<IAiSearchClient, AiSearchClient>(c => c.Timeout = TimeSpan.FromSeconds(30));
+        // Search + rerank + LLM: Claude answers in seconds, a small local model on CPU can take a minute or more.
+        services.AddHttpClient<IAiAnswerClient, AiAnswerClient>(c => c.Timeout = TimeSpan.FromSeconds(180));
         if (ai.Get<AiServiceOptions>()?.IsConfigured == true)
         {
             services.AddSingleton<DocumentProcessingSignal>();

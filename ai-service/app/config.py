@@ -25,6 +25,15 @@ class Settings(BaseSettings):
     reranker_enabled: bool = True
     reranker_variant: Literal["int8", "fp32"] = "int8"
     reranker_candidates: int = 20
+    # LLM for explanations only (never matching or numbers). "claude" sends the question and the retrieved
+    # evidence to the Anthropic API; "ollama" keeps everything on a local Ollama server.
+    llm_provider: Literal["claude", "ollama", "disabled"] = "claude"
+    llm_model: str | None = None  # default: claude-opus-5-5 or qwen3:4b
+    llm_effort: Literal["low", "medium", "high"] = "medium"  # Claude only
+    llm_timeout_seconds: float = 120
+    ollama_url: str = "http://localhost:11434"
+    # Read from the standard variable name; the SDK's own credential chain is used when unset.
+    anthropic_api_key: SecretStr | None = Field(default=None, validation_alias="ANTHROPIC_API_KEY")
 
 
 @lru_cache

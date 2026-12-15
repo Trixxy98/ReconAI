@@ -348,3 +348,34 @@ export interface SearchResponse {
   embeddingModel: string | null
   reranker: string | null
 }
+
+// --- policy questions (explanation only) ----------------------------------------------------------------
+
+export type AnswerStatus = 'answered' | 'insufficient_evidence' | 'refused' | 'invalid_output' | 'no_evidence'
+
+export interface AnswerSource {
+  id: string
+  documentId: string
+  fileName: string
+  documentType: DocumentType
+  pageNumber: number | null
+  sectionTitle: string | null
+  text: string
+  citation: string
+  relevance: number | null
+  truncated: boolean
+  cited: boolean
+}
+
+export interface PolicyAnswer {
+  question: string
+  status: AnswerStatus
+  claims: { statement: string; sourceIds: string[] }[]
+  rejectedClaims: { statement: string; sourceIds: string[]; reason: string }[]
+  missing: string
+  sources: AnswerSource[]
+  provider: string
+  model: string | null
+  promptVersion: string
+  requiresHumanReview: true
+}
