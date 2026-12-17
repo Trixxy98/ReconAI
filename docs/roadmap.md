@@ -6,8 +6,8 @@
 | 2 | **Synthetic dataset generator + ground truth**, bank/cashbook CSV/XLSX import, validation, normalisation, duplicate-import detection | ✅ Done |
 | 3 | Matching rules 1–5, unmatched list, results dashboard → **M1** | ✅ Done |
 | 4 | Document upload → object storage (SeaweedFS), extraction, chunking, embeddings (bge-m3), pgvector | ✅ Done |
-| 5 | Hybrid retrieval, reranking, context assembly, LLM integration | 🚧 In progress |
-| 6 | Unmatched → RAG investigation, citations, uncertainty → **M2** | |
+| 5 | Hybrid retrieval, reranking, context assembly, LLM integration | ✅ Done |
+| 6 | Unmatched → RAG investigation, citations, uncertainty → **M2** | 📝 Planned |
 | 7 | Approve/reject workflow, investigation status, audit coverage, permission checks | |
 | 8 | Evaluation (matching + RAG metrics), hallucination & tenant-isolation tests, deploy → **M3** | |
 
@@ -101,4 +101,31 @@ search uses PostgreSQL full-text search (built in, free); the reranker runs loca
 | 3 | Context assembly: bounded evidence context with source ids; backend search API for users with citations (FR08) | ✅ Done |
 | 4 | LLM integration: provider interface (Claude, Ollama), structured output, citation validation, untrusted-document handling; policy question answering with citations | ✅ Done |
 | 5 | Evaluation of answers (citation correctness, "no policy found" behaviour) with fake and real providers; docs | ✅ Done |
+
+## Week 6: daily breakdown (draft, for review)
+
+Goal (M2, proposal §4 use cases 1–2, §7, §10–11): a user opens an investigation for an unmatched bank
+transaction. The AI explains it from records, policies, past cases and supporting documents, with
+citations, conflicts and limitations. It never decides.
+
+Ground rules carried from the proposal:
+- **Numbers come from the database.** Candidate records, amount and date differences, and the exception
+  type are computed in the backend (decimal) and given to the AI as facts. The AI may cite them, never
+  compute new ones.
+- **Records are cited too.** Transaction facts become sources R1..Rn, next to document sources S1..Sn.
+  Both kinds of citation and every number are checked, as in week 5.
+- **No made-up confidence.** The proposal's example `confidence: 0.91` would be an uncalibrated LLM guess.
+  We show deterministic signals instead (match rule and score, which facts agree, number of independent
+  sources), and keep retrieval relevance separate (proposal §10 note).
+- **Suggested actions** come from a fixed list (for example "review candidate match", "prepare bank charge
+  adjustment for approval", "ask bank for remitter details", "no action: timing difference"). They are
+  suggestions only. Approve/reject and resolve are week 7.
+
+| Day | Task | Status |
+|---|---|---|
+| 1 | Investigation facts (backend, no LLM): open an investigation for an unmatched bank transaction (`POST /api/v1/investigations`, `GET /investigations/{id}`); SQL candidate cashbook records (amount, date window, reference/name similarity) with computed differences and the exception type; tests | |
+| 2 | AI analysis (`POST /ai/v1/investigations/analyze`): retrieval queries built from the transaction (policies, historical cases, supporting documents by reference or counterparty), record sources R1..Rn + document sources S1..Sn, investigation prompt (§11) and strict schema, citation and number checks, fixed action list | |
+| 3 | Backend orchestration: `POST /investigations/{id}/analyze` stores evidence (`investigation_evidence`), the validated result and model or prompt version (`ai_recommendations`), status Investigating, audit; tenant re-check; one analysis at a time per investigation | |
+| 4 | Investigation workspace (frontend): "Investigate" from the unmatched list; transaction facts and candidates (from the database), AI analysis with linked citations, conflicts, limitations, deterministic evidence signals, "requires human review" | |
+| 5 | Evaluation on the ground-truth exceptions (each scenario type: right candidate, right policy or case cited, uncertainty when evidence is missing), conflicting-document and prompt-injection cases, tenant isolation; M2 acceptance check; docs | |
 
