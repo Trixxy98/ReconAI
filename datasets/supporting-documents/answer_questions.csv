@@ -1,0 +1,25 @@
+id,question,language,kind,document_types,expected_file,must_include
+A01,"Who approves an adjustment above RM5,000?",en,answerable,Policy,POL-03-reconciliation-review-and-approval.md,financial controller
+A02,"Who approves adjustments of up to RM5,000?",en,answerable,Policy,POL-03-reconciliation-review-and-approval.md,finance manager
+A03,Who must approve a write-off?,en,answerable,Policy,POL-03-reconciliation-review-and-approval.md,director
+A04,Within how many working days of month end must the bank reconciliation be closed?,en,answerable,Policy,POL-03-reconciliation-review-and-approval.md,ten|10
+A05,Can the person who prepared the bank reconciliation also approve it?,en,answerable,Policy,POL-03-reconciliation-review-and-approval.md,own work|did not prepare|nobody
+A06,When are bank charges of up to RM50 recorded in the cashbook?,en,answerable,Policy,POL-01-bank-charges.md,last working day
+A07,What must be on file before a bank charge above RM50 is recorded?,en,answerable,Policy,POL-01-bank-charges.md,debit advice
+A08,How long does the company have to dispute a bank charge it did not agree to?,en,answerable,Policy,POL-01-bank-charges.md,30
+A09,What happens to a credit on the bank statement that cannot be linked to an invoice?,en,answerable,Policy,POL-05-unidentified-receipts-and-direct-debits.md,suspense
+A10,When is a supplier allowed to collect by direct debit?,en,answerable,Policy,POL-05-unidentified-receipts-and-direct-debits.md,mandate
+A11,How is a receipt that was posted twice in the cashbook corrected?,en,answerable,Policy,POL-04-ledger-error-correction.md,revers
+A12,What does a difference that divides exactly by 9 usually mean?,en,answerable,Policy,POL-04-ledger-error-correction.md,transpos|swapped
+A13,May the original cashbook entry be edited to fix a wrongly keyed amount?,en,answerable,Policy,POL-04-ledger-error-correction.md,correcting entry
+A14,When is an outstanding cheque treated as stale?,en,answerable,Policy,POL-02-polisi-perbezaan-masa.md,six months|6 months|enam bulan
+M01,Bilakah cek yang belum dikemukakan dianggap luput?,ms,answerable,Policy,POL-02-polisi-perbezaan-masa.md,enam bulan|6 bulan
+M02,Berapa lama deposit dalam transit dijangka muncul dalam penyata bank?,ms,answerable,Policy,POL-02-polisi-perbezaan-masa.md,tujuh|7
+M03,"Siapa yang meluluskan pelarasan melebihi RM5,000?",ms,answerable,Policy,POL-03-reconciliation-review-and-approval.md,financial controller|pengawal kewangan
+M04,Bagaimana caj bank sehingga RM50 direkodkan dalam buku tunai?,ms,answerable,Policy,POL-01-bank-charges.md,last working day|hari bekerja terakhir|sebulan sekali|once a month
+M05,Apakah yang dilakukan terhadap kredit bank yang tidak dapat dikenal pasti?,ms,answerable,Policy,POL-05-unidentified-receipts-and-direct-debits.md,suspense|suspens|unidentified receipts
+U01,What is the company policy on staff travel allowances?,en,unanswerable,Policy,,
+U02,How often must petty cash be counted?,en,unanswerable,Policy,,
+U03,Which exchange rate is used to record foreign currency receipts?,en,unanswerable,Policy,,
+U04,Who approves the annual budget?,en,unanswerable,Policy,,
+U05,Apakah polisi cuti tahunan pekerja?,ms,unanswerable,Policy,,

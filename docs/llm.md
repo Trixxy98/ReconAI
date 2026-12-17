@@ -32,17 +32,52 @@ ollama pull qwen3:4b
 
 The containers reach it at `host.docker.internal:11434`.
 
-### First real answers (qwen3:4b, CPU, Docker; not yet an evaluation)
+### Evaluation (week 5 day 5)
 
-| Question | Result |
+`ai-service/scripts/answer_eval.py` runs the production path on 24 questions in
+`datasets/supporting-documents/answer_questions.csv`. Each expected fact is written from the policy text:
+- 19 questions can be answered from the policies (14 English, 5 Malay);
+- 5 have no answer in any document.
+
+It runs inside the AI service container.
+
+**The checks themselves** (`--provider fake`, `docs/evaluation/answer-eval-checks.md`). An adversarial fake
+plants three bad claims per question: an invented figure, an invented source id and an uncited claim.
+
+| Measure | Result |
 |---|---|
-| Who must approve an adjustment above RM5,000? | Correct, cited. It reported a real **conflict**: POL-03 says Financial controller; an ad-hoc test upload (`policy.docx`) says Director |
-| Bagaimana caj bank direkodkan dalam buku tunai? | 8 claims, all present in the cited sources, but answered **in English** and marked `insufficient_evidence` |
-| Staff travel allowance policy? | Correctly `insufficient_evidence`, with no claims |
+| Faithful claims kept | 24/24 |
+| Planted bad claims removed | 72/72 |
 
-Each answer took 4–51 s; the first includes loading the model. Week 5 day 5 measures quality properly. The
-dev database still holds week 4 test uploads (`policy.docx`, `policy4.pdf`, `advice.md`) that compete with
-the dataset policies.
+**qwen3:4b on CPU** (`docs/evaluation/answer-eval-ollama.md`; v1 in `answer-eval-ollama-v1.md`):
+
+| Measure | Prompt v1 | Prompt v2 |
+|---|---|---|
+| Answerable questions marked answered | 0/19 | **19/19** |
+| Expected fact in the answer | 19/19 | 19/19 |
+| Expected policy cited | 19/19 | 19/19 |
+| No-answer questions correctly declined | 5/5 | 5/5 |
+| Malay questions answered in Malay | 2/5 | 2/5 |
+| Claims kept / removed by the checks | 68 / 3 | 23 / 1 |
+| Latency median / max | 14.4 s / 88.4 s | 5.3 s / 9.2 s |
+
+What v2 changed, and why it was a defect rather than tuning to these questions:
+- **Status.** v1 never said when to use "answered", so the model chose "insufficient_evidence" every time.
+- **`missing`.** v1 put no limit on this field, and the model wrote its reasoning there, up to 88 s of output.
+- **Unrelated facts.** For "who approves the annual budget?", v1 listed 22 true but unrelated facts. v2
+  allows only claims that help answer the question.
+
+Still open:
+- **Answer language.** The model copies the source sentence in the source's language. Malay questions
+  answered from English policies come back in English, and the English stale-cheque question comes back
+  in Malay. Prompt rules did not change this, and further rewording would tune to the test set. Options:
+  a larger model, Claude, or showing the answer with a language note.
+- **What the fact check cannot see.** It finds the expected words; it cannot tell a correct sentence from
+  a wrong one that contains them. All v2 answers were read by hand and are faithful. Read
+  `answer-eval-ollama.md` before trusting the numbers.
+- **Claude** has not been evaluated: there is no API key in `.env`. Run with
+  `AI_LLM_PROVIDER=claude` and `ANTHROPIC_API_KEY` set; the cost is a few US cents for 24 questions.
+- **Small question set** (24) on synthetic policies.
 
 ## Flow: `POST /api/v1/answers/policy` (backend) → `POST /ai/v1/answers/policy` (AI service)
 

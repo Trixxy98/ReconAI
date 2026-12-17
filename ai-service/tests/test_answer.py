@@ -5,7 +5,14 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-from app.generation.answer import SYSTEM, answer, build_user_message, numbers, unsupported_numbers
+from app.generation.answer import (
+    PROMPT_VERSION,
+    SYSTEM,
+    answer,
+    build_user_message,
+    numbers,
+    unsupported_numbers,
+)
 from app.generation.providers import LlmResult, LlmUnavailable
 from app.retrieval import search as retrieval
 from app.retrieval.context import assemble
@@ -148,7 +155,7 @@ def test_endpoint_returns_checked_claims_and_all_sources(client):
     assert [c["source_ids"] for c in body["claims"]] == [["S1"]]
     assert body["rejected_claims"][0]["reason"] == "number not in cited sources: 50000"
     assert body["sources"][0]["citation"] == 'POL-03.md, section "3. Approval limits"'
-    assert (body["provider"], body["model"], body["prompt_version"]) == ("fake", "fake-1", "policy-qa-v1")
+    assert (body["provider"], body["model"], body["prompt_version"]) == ("fake", "fake-1", PROMPT_VERSION)
 
 
 def test_endpoint_without_llm_or_with_llm_down_is_503(client):
