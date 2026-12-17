@@ -23,6 +23,27 @@ Claude details:
 
 Ollama runs with temperature 0, thinking off, an 8k context window and schema-constrained decoding.
 
+To keep models off the laptop's internal disk, start Ollama with a model folder on the project drive:
+
+```bash
+OLLAMA_MODELS=/Volumes/WD/ollama-models ollama serve   # qwen3:4b is 2.3 GB there
+ollama pull qwen3:4b
+```
+
+The containers reach it at `host.docker.internal:11434`.
+
+### First real answers (qwen3:4b, CPU, Docker; not yet an evaluation)
+
+| Question | Result |
+|---|---|
+| Who must approve an adjustment above RM5,000? | Correct, cited. It reported a real **conflict**: POL-03 says Financial controller; an ad-hoc test upload (`policy.docx`) says Director |
+| Bagaimana caj bank direkodkan dalam buku tunai? | 8 claims, all present in the cited sources, but answered **in English** and marked `insufficient_evidence` |
+| Staff travel allowance policy? | Correctly `insufficient_evidence`, with no claims |
+
+Each answer took 4–51 s; the first includes loading the model. Week 5 day 5 measures quality properly. The
+dev database still holds week 4 test uploads (`policy.docx`, `policy4.pdf`, `advice.md`) that compete with
+the dataset policies.
+
 ## Flow: `POST /api/v1/answers/policy` (backend) → `POST /ai/v1/answers/policy` (AI service)
 
 ```json
