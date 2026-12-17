@@ -663,6 +663,10 @@ namespace ReconAI.Infrastructure.Persistence.Migrations
                     b.HasIndex("ResolvedByUserId")
                         .HasDatabaseName("ix_investigations_resolved_by_user_id");
 
+                    b.HasIndex("RunId", "BankTransactionId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_investigations_run_id_bank_transaction_id");
+
                     b.HasIndex("RunId", "Status")
                         .HasDatabaseName("ix_investigations_run_id_status");
 

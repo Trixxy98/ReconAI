@@ -238,9 +238,27 @@ public sealed class ReconciliationService(IAppDbContext db, IAuditLogger audit, 
     /// </summary>
     public async Task<ExceptionReport?> ExceptionsAsync(Guid runId, ExceptionFilter f, ExceptionOptions? options, CancellationToken ct)
     {
-        var o = options ?? ExceptionOptions.Default;
         var run = await db.ReconciliationRuns.AsNoTracking().FirstOrDefaultAsync(r => r.Id == runId, ct);
         if (run is null) return null;
+        var items = await ClassifyAsync(run, options ?? ExceptionOptions.Default, ct);
+
+        var counts = items.GroupBy(i => (i.Side, i.Type)).OrderBy(g => g.Key)
+            .Select(g => new ExceptionCount(g.Key.Side, g.Key.Type, g.Count(), g.Sum(i => i.Amount)))
+            .ToList();
+
+        var filtered = items.Where(i => (f.Side == null || i.Side == f.Side) && (f.Type == null || i.Type == f.Type)).ToList();
+        var page = Math.Max(1, f.Page);
+        var size = Math.Clamp(f.PageSize, 1, MaxPageSize);
+        return new ExceptionReport(counts, filtered.Skip((page - 1) * size).Take(size).ToList(), filtered.Count, page, size);
+    }
+
+    /// <summary>The exception for one transaction of a run, or null when it is matched, suggested or not in the run.</summary>
+    public async Task<ExceptionItem?> ExceptionForAsync(ReconciliationRun run, Guid transactionId, CancellationToken ct) =>
+        (await ClassifyAsync(run, ExceptionOptions.Default, ct)).FirstOrDefault(i => i.TransactionId == transactionId);
+
+    private async Task<List<ExceptionItem>> ClassifyAsync(ReconciliationRun run, ExceptionOptions o, CancellationToken ct)
+    {
+        var runId = run.Id;
 
         // Counterparts and duplicate twins can sit just outside the period.
         var from = run.PeriodStart.AddDays(-o.CounterpartToleranceDays);
@@ -268,7 +286,7 @@ public sealed class ReconciliationService(IAppDbContext db, IAuditLogger audit, 
         var cashById = cash.ToDictionary(t => t.Id);
         TransactionRecord Find(Guid id) => bankById.TryGetValue(id, out var b) ? b : cashById[id];
 
-        var items = classified.Select(c =>
+        return classified.Select(c =>
             {
                 var t = Find(c.TransactionId);
                 var counterpartRow = c.CounterpartId is { } cid ? Find(cid).SourceRowNumber : null;
@@ -278,14 +296,5 @@ public sealed class ReconciliationService(IAppDbContext db, IAuditLogger audit, 
             })
             .OrderBy(i => i.Side).ThenBy(i => i.Date).ThenBy(i => i.SourceRowNumber)
             .ToList();
-
-        var counts = items.GroupBy(i => (i.Side, i.Type)).OrderBy(g => g.Key)
-            .Select(g => new ExceptionCount(g.Key.Side, g.Key.Type, g.Count(), g.Sum(i => i.Amount)))
-            .ToList();
-
-        var filtered = items.Where(i => (f.Side == null || i.Side == f.Side) && (f.Type == null || i.Type == f.Type)).ToList();
-        var page = Math.Max(1, f.Page);
-        var size = Math.Clamp(f.PageSize, 1, MaxPageSize);
-        return new ExceptionReport(counts, filtered.Skip((page - 1) * size).Take(size).ToList(), filtered.Count, page, size);
     }
 }

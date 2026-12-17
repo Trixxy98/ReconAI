@@ -6,6 +6,7 @@ using ReconAI.Application.Documents;
 using ReconAI.Application.Imports;
 using ReconAI.Application.Reconciliation;
 using ReconAI.Application.Answers;
+using ReconAI.Application.Investigations;
 using ReconAI.Application.Search;
 using ReconAI.Application.Transactions;
 
@@ -24,6 +25,7 @@ public static class DependencyInjection
         services.AddScoped<DocumentProcessor>();
         services.AddScoped<SearchService>();
         services.AddScoped<PolicyAnswerService>();
+        services.AddScoped<InvestigationService>();
         services.AddScoped<BackgroundTenant>();
         return services;
     }

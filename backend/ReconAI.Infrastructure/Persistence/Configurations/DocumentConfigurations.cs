@@ -41,6 +41,8 @@ public class InvestigationConfiguration : IEntityTypeConfiguration<Investigation
     {
         b.Property(x => x.ResolutionNote).HasMaxLength(4000);
         b.HasIndex(x => new { x.RunId, x.Status });
+        // One investigation per bank transaction per run; opening again returns the existing one.
+        b.HasIndex(x => new { x.RunId, x.BankTransactionId }).IsUnique();
         b.HasOne<ReconciliationRun>().WithMany().HasForeignKey(x => x.RunId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<BankTransaction>().WithMany().HasForeignKey(x => x.BankTransactionId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<User>().WithMany().HasForeignKey(x => x.CreatedByUserId).OnDelete(DeleteBehavior.Restrict);

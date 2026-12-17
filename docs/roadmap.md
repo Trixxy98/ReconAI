@@ -7,7 +7,7 @@
 | 3 | Matching rules 1–5, unmatched list, results dashboard → **M1** | ✅ Done |
 | 4 | Document upload → object storage (SeaweedFS), extraction, chunking, embeddings (bge-m3), pgvector | ✅ Done |
 | 5 | Hybrid retrieval, reranking, context assembly, LLM integration | ✅ Done |
-| 6 | Unmatched → RAG investigation, citations, uncertainty → **M2** | 📝 Planned |
+| 6 | Unmatched → RAG investigation, citations, uncertainty → **M2** | 🚧 In progress |
 | 7 | Approve/reject workflow, investigation status, audit coverage, permission checks | |
 | 8 | Evaluation (matching + RAG metrics), hallucination & tenant-isolation tests, deploy → **M3** | |
 
@@ -102,7 +102,7 @@ search uses PostgreSQL full-text search (built in, free); the reranker runs loca
 | 4 | LLM integration: provider interface (Claude, Ollama), structured output, citation validation, untrusted-document handling; policy question answering with citations | ✅ Done |
 | 5 | Evaluation of answers (citation correctness, "no policy found" behaviour) with fake and real providers; docs | ✅ Done |
 
-## Week 6: daily breakdown (draft, for review)
+## Week 6: daily breakdown
 
 Goal (M2, proposal §4 use cases 1–2, §7, §10–11): a user opens an investigation for an unmatched bank
 transaction. The AI explains it from records, policies, past cases and supporting documents, with
@@ -123,8 +123,8 @@ Ground rules carried from the proposal:
 
 | Day | Task | Status |
 |---|---|---|
-| 1 | Investigation facts (backend, no LLM): open an investigation for an unmatched bank transaction (`POST /api/v1/investigations`, `GET /investigations/{id}`); SQL candidate cashbook records (amount, date window, reference/name similarity) with computed differences and the exception type; tests | |
-| 2 | AI analysis (`POST /ai/v1/investigations/analyze`): retrieval queries built from the transaction (policies, historical cases, supporting documents by reference or counterparty), record sources R1..Rn + document sources S1..Sn, investigation prompt (§11) and strict schema, citation and number checks, fixed action list | |
+| 1 | Investigation facts (backend, no LLM): open an investigation for an unmatched bank transaction (`POST /api/v1/investigations`, `GET /investigations/{id}`); SQL candidate cashbook records (amount, date window, reference/name similarity) with computed differences and the exception type; tests | ✅ Done |
+| 2 | AI analysis (`POST /ai/v1/investigations/analyze`): retrieval queries built from the transaction (policies, historical cases, supporting documents by reference or counterparty), record sources R1..Rn + document sources S1..Sn, investigation prompt (§11) and strict schema, citation and number checks, fixed action list | ⏭ Next |
 | 3 | Backend orchestration: `POST /investigations/{id}/analyze` stores evidence (`investigation_evidence`), the validated result and model or prompt version (`ai_recommendations`), status Investigating, audit; tenant re-check; one analysis at a time per investigation | |
 | 4 | Investigation workspace (frontend): "Investigate" from the unmatched list; transaction facts and candidates (from the database), AI analysis with linked citations, conflicts, limitations, deterministic evidence signals, "requires human review" | |
 | 5 | Evaluation on the ground-truth exceptions (each scenario type: right candidate, right policy or case cited, uncertainty when evidence is missing), conflicting-document and prompt-injection cases, tenant isolation; M2 acceptance check; docs | |
