@@ -18,7 +18,7 @@ MAX_CONTEXT_CHARS = 12_000  # about 3,000 tokens: room for 8-10 passages of 1,20
 MIN_PASSAGE_CHARS = 200  # a passage cut shorter than this is left out instead
 
 _CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
-_TAG = re.compile(r"<\s*/?\s*(source|sources|evidence|system|instructions?)\b", re.IGNORECASE)
+_TAG = re.compile(r"<\s*/?\s*(source|sources|records?|evidence|system|instructions?)\b", re.IGNORECASE)
 
 
 @dataclass(frozen=True)

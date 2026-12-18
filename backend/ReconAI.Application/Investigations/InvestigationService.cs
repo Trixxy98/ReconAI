@@ -68,12 +68,13 @@ public sealed class InvestigationService(
     }
 
     public async Task<IReadOnlyList<InvestigationSummary>> ListAsync(Guid? runId, CancellationToken ct) =>
+        // Order and limit before projecting into the record: Npgsql cannot order by a constructor argument.
         await db.Investigations.AsNoTracking()
             .Where(i => runId == null || i.RunId == runId)
-            .Join(db.BankTransactions, i => i.BankTransactionId, t => t.Id, (i, t) => new InvestigationSummary(
-                i.Id, i.RunId, t.Id, t.TransactionDate, t.Amount, t.Description, i.Status, i.CreatedAt))
             .OrderByDescending(i => i.CreatedAt)
             .Take(500)
+            .Join(db.BankTransactions, i => i.BankTransactionId, t => t.Id, (i, t) => new InvestigationSummary(
+                i.Id, i.RunId, t.Id, t.TransactionDate, t.Amount, t.Description, i.Status, i.CreatedAt))
             .ToListAsync(ct);
 
     public async Task<InvestigationDetails?> GetAsync(Guid id, CandidateOptions? options, CancellationToken ct)

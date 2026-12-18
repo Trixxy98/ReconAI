@@ -11,6 +11,7 @@ from app.config import Settings, get_settings
 from app.embeddings.embedder import DIMENSIONS, EmbeddingRuntime
 from app.embeddings.model_files import MODEL_ID
 from app.extraction.extractor import ExtractedDocument, ExtractionError, extract
+from app.generation import investigation as inv
 from app.generation.answer import PROMPT_VERSION
 from app.generation.answer import answer as grounded_answer
 from app.generation.providers import LlmProvider, LlmUnavailable
@@ -20,7 +21,14 @@ from app.retrieval.context import assemble
 from app.schemas.answers import ClaimOut, PolicyAnswer, PolicyQuestion, RejectedClaimOut
 from app.schemas.documents import ChunkOut, ExtractResponse, IngestChunk, IngestResponse
 from app.schemas.embeddings import MAX_TEXT_CHARS, EmbeddingStatus, EmbedRequest, EmbedResponse
-from app.schemas.investigation import AnalyzeRequest, AnalyzeResponse
+from app.schemas.investigation import (
+    AnalyzeRequest,
+    AnalyzeResponse,
+    CandidateAssessmentOut,
+    RecordOut,
+    RemovedOut,
+    StatementOut,
+)
 from app.schemas.retrieval import (
     ContextRequest,
     ContextResponse,
@@ -37,6 +45,8 @@ log = logging.getLogger(__name__)
 router = APIRouter(prefix="/ai/v1", dependencies=[Depends(require_internal_caller)])
 
 NOT_YET = "Planned for a later roadmap week"
+INVESTIGATION_HITS_PER_QUERY = 4  # policies/cases, then supporting documents
+INVESTIGATION_CONTEXT_CHARS = 9_000  # records take the rest of the prompt
 
 
 FileName = Annotated[str, Query(min_length=1, max_length=260)]
@@ -236,8 +246,52 @@ def policy_answer(req: PolicyQuestion, tenant: TenantId, runtime: Embeddings, re
 
 
 @router.post("/investigations/analyze", response_model=AnalyzeResponse)
-def analyze(req: AnalyzeRequest, tenant: TenantId) -> AnalyzeResponse:  # Week 6
-    raise HTTPException(status.HTTP_501_NOT_IMPLEMENTED, NOT_YET)
+def analyze_investigation(req: AnalyzeRequest, tenant: TenantId, runtime: Embeddings, rerank: Reranker, conn: Db,
+                          llm: Llm, settings: Annotated[Settings, Depends(get_settings)]) -> AnalyzeResponse:
+    """Explain an unmatched bank transaction from backend facts plus retrieved evidence. Explains only."""
+    if runtime.state != "ready" or runtime.embedder is None:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, f"Embedding model is {runtime.state}.",
+                            headers={"Retry-After": "30"})
+    if rerank.state not in ("ready", "disabled"):
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, f"Reranker is {rerank.state}.",
+                            headers={"Retry-After": "30"})
+    scorer = rerank.score if rerank.state == "ready" else None
+
+    records = inv.build_records(req.transaction, req.exception, req.candidates)
+    queries = inv.retrieval_queries(req.transaction, req.exception, req.candidates)
+    vectors, _ = runtime.embed([q for q, _ in queries])
+    hits, seen = [], set()
+    for (query, types), vector in zip(queries, vectors, strict=True):
+        for h in retrieval.search(conn, tenant, query, vector.tolist(), "hybrid", INVESTIGATION_HITS_PER_QUERY, types,
+                                  reranker=scorer, rerank_candidates=settings.reranker_candidates):
+            if h.chunk_id not in seen:
+                seen.add(h.chunk_id)
+                hits.append(h)
+    ctx = assemble(hits, INVESTIGATION_CONTEXT_CHARS)
+    try:
+        a = inv.analyze(req.question, records, ctx, llm)
+    except LlmUnavailable as e:
+        log.warning("LLM unavailable: %s", e)
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(e), headers={"Retry-After": "30"}) from e
+    log.info("investigation %s: status=%s action=%s findings=%d removed=%d model=%s %sms", req.investigation_id,
+             a.status, a.suggested_action, len(a.findings), len(a.removed), a.model, a.latency_ms)
+
+    def out(s):
+        return StatementOut(statement=s.statement, source_ids=s.source_ids) if s else None
+
+    return AnalyzeResponse(
+        investigation_id=req.investigation_id, status=a.status, summary=out(a.summary),
+        findings=[out(s) for s in a.findings],
+        candidate_assessments=[CandidateAssessmentOut(**c.__dict__) for c in a.candidate_assessments],
+        conflicts=[out(s) for s in a.conflicts], limitations=a.limitations,
+        suggested_action=a.suggested_action, action_reason=out(a.action_reason),
+        removed=[RemovedOut(**r.__dict__) for r in a.removed], notes=a.notes,
+        records=[RecordOut(**r.__dict__) for r in records],
+        sources=[SourceOut(**s.__dict__, citation=s.citation()) for s in ctx.sources],
+        provider=llm.name, model=a.model, prompt_version=inv.PROMPT_VERSION,
+        embedding_model=runtime.embedder.model_id, reranker=rerank.reranker.model_id if scorer and rerank.reranker else None,
+        input_tokens=a.input_tokens, output_tokens=a.output_tokens, latency_ms=a.latency_ms,
+    )
 
 
 @router.get("/whoami")

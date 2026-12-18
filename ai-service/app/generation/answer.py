@@ -133,7 +133,7 @@ def answer(question: str, context: EvidenceContext, provider: LlmProvider) -> An
 
 
 def check_claims(claims: list[_Claim], context: EvidenceContext) -> tuple[list[Claim], list[RejectedClaim]]:
-    by_id = {s.id: s for s in context.sources}
+    texts = {s.id: _cited_text(s) for s in context.sources}
     kept: list[Claim] = []
     rejected: list[RejectedClaim] = []
     for c in claims:
@@ -141,16 +141,27 @@ def check_claims(claims: list[_Claim], context: EvidenceContext) -> tuple[list[C
         ids = list(dict.fromkeys(i.strip() for i in c.source_ids))  # de-duplicate, keep order
         if not statement:
             continue
-        unknown = [i for i in ids if i not in by_id]
-        if not ids:
-            rejected.append(RejectedClaim(statement, ids, "no citation"))
-        elif unknown:
-            rejected.append(RejectedClaim(statement, ids, f"cites unknown source {', '.join(unknown)}"))
-        elif missing := unsupported_numbers(statement, " ".join(_cited_text(by_id[i]) for i in ids)):
-            rejected.append(RejectedClaim(statement, ids, f"number not in cited sources: {', '.join(missing)}"))
+        if reason := check_statement(statement, ids, texts):
+            rejected.append(RejectedClaim(statement, ids, reason))
         else:
             kept.append(Claim(statement, ids))
     return kept, rejected
+
+
+def check_statement(statement: str, ids: list[str], texts: dict[str, str], require_citation: bool = True) -> str | None:
+    """Why a statement must be removed, or None. `texts` maps every citable id (S1.., R1..) to its text.
+    Without a required citation (limitations), numbers are checked against all evidence."""
+    if not ids:
+        if require_citation:
+            return "no citation"
+        missing = unsupported_numbers(statement, " ".join(texts.values()))
+        return f"number not in any source: {', '.join(missing)}" if missing else None
+    unknown = [i for i in ids if i not in texts]
+    if unknown:
+        return f"cites unknown source {', '.join(unknown)}"
+    if missing := unsupported_numbers(statement, " ".join(texts[i] for i in ids)):
+        return f"number not in cited sources: {', '.join(missing)}"
+    return None
 
 
 def _cited_text(source) -> str:
@@ -171,9 +182,9 @@ def numbers(text: str) -> set[str]:
     return out
 
 
-_SOURCE_REF = re.compile(r"\[?\bS\d+\b\]?")
+_SOURCE_REF = re.compile(r"\[?\b[SR]\d+\b\]?")
 
 
 def unsupported_numbers(statement: str, evidence: str) -> list[str]:
-    """Numbers the statement uses that the evidence does not contain. Source references like S2 are ignored."""
+    """Numbers the statement uses that the evidence does not contain. Source references like S2 or R1 are ignored."""
     return sorted(numbers(_SOURCE_REF.sub(" ", statement)) - numbers(evidence))

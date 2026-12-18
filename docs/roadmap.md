@@ -124,8 +124,8 @@ Ground rules carried from the proposal:
 | Day | Task | Status |
 |---|---|---|
 | 1 | Investigation facts (backend, no LLM): open an investigation for an unmatched bank transaction (`POST /api/v1/investigations`, `GET /investigations/{id}`); SQL candidate cashbook records (amount, date window, reference/name similarity) with computed differences and the exception type; tests | ✅ Done |
-| 2 | AI analysis (`POST /ai/v1/investigations/analyze`): retrieval queries built from the transaction (policies, historical cases, supporting documents by reference or counterparty), record sources R1..Rn + document sources S1..Sn, investigation prompt (§11) and strict schema, citation and number checks, fixed action list | ⏭ Next |
-| 3 | Backend orchestration: `POST /investigations/{id}/analyze` stores evidence (`investigation_evidence`), the validated result and model or prompt version (`ai_recommendations`), status Investigating, audit; tenant re-check; one analysis at a time per investigation | |
+| 2 | AI analysis (`POST /ai/v1/investigations/analyze`): retrieval queries built from the transaction (policies, historical cases, supporting documents by reference or counterparty), record sources R1..Rn + document sources S1..Sn, investigation prompt (§11) and strict schema, citation and number checks, fixed action list | ✅ Done |
+| 3 | Backend orchestration: `POST /investigations/{id}/analyze` stores evidence (`investigation_evidence`), the validated result and model or prompt version (`ai_recommendations`), status Investigating, audit; tenant re-check; one analysis at a time per investigation | ⏭ Next |
 | 4 | Investigation workspace (frontend): "Investigate" from the unmatched list; transaction facts and candidates (from the database), AI analysis with linked citations, conflicts, limitations, deterministic evidence signals, "requires human review" | |
 | 5 | Evaluation on the ground-truth exceptions (each scenario type: right candidate, right policy or case cited, uncertainty when evidence is missing), conflicting-document and prompt-injection cases, tenant isolation; M2 acceptance check; docs | |
 
