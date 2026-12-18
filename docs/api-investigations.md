@@ -56,6 +56,43 @@ matches. The search is deliberately wider than the matching engine, which needs 
 - **Facts:** every difference is computed in decimal by the backend. `signals` lists which facts agree.
   This is the deterministic evidence shown instead of an AI "confidence".
 
+## Analyse: `POST /api/v1/investigations/{id}/analyze`
+
+Policy `OperateReconciliation` (reviewer, finance manager, admin; an auditor gets 403).
+Body: `{"question": "optional, at most 1000 characters"}` (empty body: the default question).
+
+1. The backend loads the investigation inside the caller's organisation, recomputes the exception and the
+   candidates from the database, and sends those facts to the AI service (below). The organisation id comes
+   from the JWT.
+2. The backend checks the result again:
+   - every document source must be a chunk of a **Ready document of this organisation**; a source that fails
+     is dropped, along with each statement citing it (reason "cites a source outside your organisation");
+   - every record must be one of the transactions the backend sent, or the whole analysis is refused (503);
+   - candidate assessments must name a candidate.
+3. It stores:
+   - the analysis as JSON in `ai_recommendations` (`recommendation` is the suggested action, `confidence` is
+     always null, `model_version` = `provider:model prompt-version`). Each analysis is kept;
+   - the sources in `investigation_evidence`, replaced on every analysis;
+   - the summary in `investigations.ai_summary`;
+   - status Open → Investigating;
+   - audit `InvestigationAnalyzed`: action, model, counts, the documents cited, tokens, latency. The audit
+     holds no document text.
+
+Response: the analysis (`status`, `summary`, `findings`, `candidateAssessments`, `conflicts`, `limitations`,
+`suggestedAction`, `actionReason`, `removed`, `notes`, `records`, `sources` with `cited`, `provider`,
+`model`, `promptVersion`, `question`, `analyzedAt`, `requiresHumanApproval: true`).
+`GET /api/v1/investigations/{id}` returns the latest one as `latestAnalysis`, plus `analysisCount`.
+
+| Response | When |
+|---|---|
+| 200 | analysis stored |
+| 400 | question too long |
+| 404 | not found in your organisation |
+| 409 | investigation resolved, or an analysis of it is already running |
+| 503 | no LLM configured, models loading, AI service down, or an analysis that does not match the investigation |
+
+Nothing here confirms a match, changes a balance or posts an entry. Those stay human actions (week 7).
+
 ## AI analysis (AI service, internal): `POST /ai/v1/investigations/analyze`
 
 The backend sends the facts it has computed. The organisation comes from the trusted
@@ -111,7 +148,9 @@ The backend sends the facts it has computed. The organisation comes from the tru
 - It correctly listed the missing remittance advice as a limitation.
 - One statement was removed: the model wrote "270/9=30", a figure it calculated itself. Rule 2 forbids
   that, and the number check caught it.
-- Time: 82 s cold, 21 s warm.
+- Time: 82 s cold, 21 s warm (through the backend: 88 s cold, 25 s warm).
+- A second run, with the question "Is the cashbook entry PV-00033 the same payment?", also removed a finding
+  where the model miscopied 521.13 as 521.15.
 
 Before this run, the prompt did not say when to use "analysis_completed", and the model returned
 `insufficient_evidence` (the same defect found in policy answers in week 5). Week 6 day 5 measures the

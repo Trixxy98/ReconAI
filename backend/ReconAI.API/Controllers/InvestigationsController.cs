@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ReconAI.API.Security;
+using ReconAI.Application.Abstractions;
 using ReconAI.Application.Investigations;
 
 namespace ReconAI.API.Controllers;
@@ -30,6 +31,41 @@ public class InvestigationsController(InvestigationService investigations) : Con
                 Status = StatusCodes.Status422UnprocessableEntity, Title = outcome.Message,
             }),
         };
+    }
+
+    public sealed record AnalyzeRequest([MaxLength(InvestigationService.MaxQuestionLength)] string? Question);
+
+    /// <summary>
+    /// AI analysis of the investigation from database facts and retrieved evidence. Advice only: it confirms
+    /// no match and posts nothing. Can take a minute with a local model.
+    /// </summary>
+    [HttpPost("{id:guid}/analyze")]
+    [Authorize(Policy = Policies.OperateReconciliation)]
+    public async Task<ActionResult<InvestigationAnalysisDto>> Analyze(Guid id, AnalyzeRequest? req, CancellationToken ct)
+    {
+        try
+        {
+            var outcome = await investigations.AnalyzeAsync(id, req?.Question, ct);
+            return outcome.Kind switch
+            {
+                AnalyzeOutcomeKind.Completed => outcome.Analysis!,
+                AnalyzeOutcomeKind.NotFound => NotFound(),
+                AnalyzeOutcomeKind.Resolved => Conflict(new ProblemDetails
+                {
+                    Status = StatusCodes.Status409Conflict, Title = "The investigation is resolved.",
+                }),
+                AnalyzeOutcomeKind.Busy => Conflict(new ProblemDetails
+                {
+                    Status = StatusCodes.Status409Conflict, Title = "An analysis of this investigation is already running.",
+                }),
+                _ => throw new InvalidOperationException(outcome.Kind.ToString()),
+            };
+        }
+        catch (AiServiceUnavailableException e)
+        {
+            return Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: "The AI analysis is not available right now.",
+                detail: e.Message);
+        }
     }
 
     [HttpGet]

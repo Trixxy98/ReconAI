@@ -45,6 +45,8 @@ public static class DependencyInjection
         services.AddHttpClient<IAiSearchClient, AiSearchClient>(c => c.Timeout = TimeSpan.FromSeconds(30));
         // Search + rerank + LLM: Claude answers in seconds, a small local model on CPU can take a minute or more.
         services.AddHttpClient<IAiAnswerClient, AiAnswerClient>(c => c.Timeout = TimeSpan.FromSeconds(180));
+        // Two searches + rerank + a longer structured answer; a cold local model can take ~1.5 minutes.
+        services.AddHttpClient<IAiInvestigationClient, AiInvestigationClient>(c => c.Timeout = TimeSpan.FromSeconds(240));
         if (ai.Get<AiServiceOptions>()?.IsConfigured == true)
         {
             services.AddSingleton<DocumentProcessingSignal>();
