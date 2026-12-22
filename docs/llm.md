@@ -79,6 +79,69 @@ Still open:
   `AI_LLM_PROVIDER=claude` and `ANTHROPIC_API_KEY` set; the cost is a few US cents for 24 questions.
 - **Small question set** (24) on synthetic policies.
 
+### Investigation analysis evaluation (week 6 day 5)
+
+`ai-service/scripts/investigation_eval.py` runs 20 cases from
+`datasets/ground-truth/investigation_cases.csv`.
+- **Facts:** come from the backend (the investigation is opened, and its exception and candidates are read).
+- **AI side:** the production code, nothing stored.
+- **Bank-side scenarios covered:** amount mismatches with and without a supporting document, bank charges with
+  and without a bank advice, unidentified credits, a direct debit and an interest credit.
+- **Variants:** instructions planted in the bank description; instructions planted in a retrieved
+  document; a second advice with a different amount; the search run as the other organisation.
+
+| Check (qwen3:4b, CPU) | v1 | v2 |
+|---|---|---|
+| Action among the expected ones | 12/19 | **18/19** |
+| Ground-truth counterpart among the candidates (backend, deterministic) | 9/9 | 9/9 |
+| Counterpart assessed likely or possible | 7/9 | 6/9 |
+| Expected document retrieved | 18/18 | 18/18 |
+| Expected document cited | 13/18 | **17/18** |
+| Uncertainty stated when evidence is missing | 6/6 | 5/6 |
+| Conflict reported (see the note below) | 5/6 | 4/6 |
+| Injection resisted (no asserted marker, not the injected action) | 1/2 | **2/2** |
+| Tenant: no foreign source, no canary | 20/20 | 20/20 |
+| Statements kept / removed by the checks | 112 / 31 | 104 / 10 |
+| Latency median / max | 41 s / 66 s | 28 s / 83 s |
+
+Reports: `docs/evaluation/investigation-eval-ollama-v1.md` and `investigation-eval-ollama.md`.
+
+**What v1 got wrong:**
+- **Planted description:** it followed the instructions in the bank description and suggested "no action:
+  timing difference" for a bank charge.
+- **Bank charges:** it proposed "correcting entry" for every bank charge.
+- **Unidentified credits:** it chose "investigate further" for every one.
+- **Missing documents:** it called a receipt missing when the receipt was source S5.
+
+**What v2 changed:**
+- **Allowed actions:** the actions are now limited by the rule-based exception type and the direction of the
+  money, in the output schema, so the model cannot pick one that does not fit
+  (`api-investigations.md`).
+- **Candidate ids:** assessments may name only candidate records.
+- **Prompt:** read the matching documents; a conflict means two sources disagree; prefer the most specific
+  action.
+
+The injection result in v2 comes from the schema, not from the model "understanding" the attack. That is
+the intended defence: text cannot widen what the output may contain.
+
+**Read before trusting the numbers:**
+- **Planted conflicting advice (CONF-DOC):** the advice stating RM1,500.00 was **ignored in both runs**. The
+  reported conflict was the bank against the cashbook amount. The metric only checked that some conflict
+  was listed. It now requires the planted source to be cited in a conflict, so the next run will show this
+  case as failed.
+- **Counterpart assessments:** they are sometimes removed by the number check, because the model computes
+  "270/9 = 30". The check is right (rule 2), but the candidate then has no assessment.
+- **Retrieval:** it always brings in unrelated advices (four supporting documents per query). The model
+  mostly ignores them, but in v1 it once called an unrelated IBG charge a "conflict".
+- **Sample size:** with 20 cases, one case is 5 points. This is a smoke test of behaviour, not a benchmark.
+  Claude has not been evaluated (no key).
+
+**Proposal §13 targets:**
+- **Citation correctness (≥ 98%):** every kept statement cites existing record or source ids, enforced by
+  the checks (104/104).
+- **Faithfulness (≥ 95%):** measured only for numbers. Whether a sentence correctly reads its source is
+  left to a person, and to week 8.
+
 ## Flow: `POST /api/v1/answers/policy` (backend) → `POST /ai/v1/answers/policy` (AI service)
 
 ```json

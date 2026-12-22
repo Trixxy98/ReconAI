@@ -7,7 +7,7 @@
 | 3 | Matching rules 1–5, unmatched list, results dashboard → **M1** | ✅ Done |
 | 4 | Document upload → object storage (SeaweedFS), extraction, chunking, embeddings (bge-m3), pgvector | ✅ Done |
 | 5 | Hybrid retrieval, reranking, context assembly, LLM integration | ✅ Done |
-| 6 | Unmatched → RAG investigation, citations, uncertainty → **M2** | 🚧 In progress |
+| 6 | Unmatched → RAG investigation, citations, uncertainty → **M2** | ✅ Done |
 | 7 | Approve/reject workflow, investigation status, audit coverage, permission checks | |
 | 8 | Evaluation (matching + RAG metrics), hallucination & tenant-isolation tests, deploy → **M3** | |
 
@@ -127,5 +127,30 @@ Ground rules carried from the proposal:
 | 2 | AI analysis (`POST /ai/v1/investigations/analyze`): retrieval queries built from the transaction (policies, historical cases, supporting documents by reference or counterparty), record sources R1..Rn + document sources S1..Sn, investigation prompt (§11) and strict schema, citation and number checks, fixed action list | ✅ Done |
 | 3 | Backend orchestration: `POST /investigations/{id}/analyze` stores evidence (`investigation_evidence`), the validated result and model or prompt version (`ai_recommendations`), status Investigating, audit; tenant re-check; one analysis at a time per investigation | ✅ Done |
 | 4 | Investigation workspace (frontend): "Investigate" from the unmatched list; transaction facts and candidates (from the database), AI analysis with linked citations, conflicts, limitations, deterministic evidence signals, "requires human review" | ✅ Done |
-| 5 | Evaluation on the ground-truth exceptions (each scenario type: right candidate, right policy or case cited, uncertainty when evidence is missing), conflicting-document and prompt-injection cases, tenant isolation; M2 acceptance check; docs | ⏭ Next |
+| 5 | Evaluation on the ground-truth exceptions (each scenario type: right candidate, right policy or case cited, uncertainty when evidence is missing), conflicting-document and prompt-injection cases, tenant isolation; M2 acceptance check; docs | ✅ Done |
 
+### Milestone M2 (end of week 6)
+
+M2 means "the AI investigates unmatched transactions using retrieved evidence" (proposal §20). These are
+the proposal's MVP checklist items for M2:
+
+| Item | Evidence |
+|---|---|
+| User can request an AI investigation for an unmatched item | "Investigate" on bank exceptions, workspace, `POST /investigations/{id}/analyze`. Tested in the browser with qwen3:4b. |
+| AI retrieves relevant documents and returns source citations | Expected document retrieved 18/18, cited 17/18. Every kept statement cites known R/S ids, and every number is in what it cites. |
+| AI explains uncertainty and conflicting evidence | Limitations 5/6 when evidence is missing; conflicts listed. The planted conflicting advice was **not** named (gap below). |
+| Only the organisation's data | Tenant check 20/20 (no foreign source, no canary). The backend re-checks every source. |
+| AI never decides | No confidence score. Suggested actions come from a fixed list, limited by the rule type. `requiresHumanApproval` is always true. There is no approve/post endpoint (week 7). |
+
+**M2 is met**, with these open items:
+
+- **Conflicting documents:** a second document that contradicts the first was ignored (CONF-DOC). A
+  deterministic comparison (amounts in documents that share the transaction's reference) could flag it
+  without the LLM.
+- **Faithfulness:** checked for numbers only. A semantic review of the statements belongs in week 8.
+- **Claude:** not yet evaluated on the same cases (needs a key in `.env`).
+- **PostgreSQL integration tests:** backend tests use the in-memory provider. One query bug (ordering after
+  projection) was found only in Docker, and replacing evidence under the unique index on re-analysis had to
+  be checked there by hand.
+- **Investigations from evaluation runs:** `investigation_eval.py` opens real investigations (Open status)
+  in the demo data.

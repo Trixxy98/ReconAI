@@ -45,8 +45,6 @@ log = logging.getLogger(__name__)
 router = APIRouter(prefix="/ai/v1", dependencies=[Depends(require_internal_caller)])
 
 NOT_YET = "Planned for a later roadmap week"
-INVESTIGATION_HITS_PER_QUERY = 4  # policies/cases, then supporting documents
-INVESTIGATION_CONTEXT_CHARS = 9_000  # records take the rest of the prompt
 
 
 FileName = Annotated[str, Query(min_length=1, max_length=260)]
@@ -258,18 +256,12 @@ def analyze_investigation(req: AnalyzeRequest, tenant: TenantId, runtime: Embedd
     scorer = rerank.score if rerank.state == "ready" else None
 
     records = inv.build_records(req.transaction, req.exception, req.candidates)
-    queries = inv.retrieval_queries(req.transaction, req.exception, req.candidates)
-    vectors, _ = runtime.embed([q for q, _ in queries])
-    hits, seen = [], set()
-    for (query, types), vector in zip(queries, vectors, strict=True):
-        for h in retrieval.search(conn, tenant, query, vector.tolist(), "hybrid", INVESTIGATION_HITS_PER_QUERY, types,
-                                  reranker=scorer, rerank_candidates=settings.reranker_candidates):
-            if h.chunk_id not in seen:
-                seen.add(h.chunk_id)
-                hits.append(h)
-    ctx = assemble(hits, INVESTIGATION_CONTEXT_CHARS)
+    hits = inv.retrieve_evidence(conn, tenant, req.transaction, req.exception, req.candidates,
+                                 lambda texts: runtime.embed(texts)[0], scorer, settings.reranker_candidates)
+    ctx = assemble(hits, inv.CONTEXT_CHARS)
     try:
-        a = inv.analyze(req.question, records, ctx, llm)
+        a = inv.analyze(req.question, records, ctx, llm,
+                        inv.allowed_actions(req.transaction, req.exception, req.candidates))
     except LlmUnavailable as e:
         log.warning("LLM unavailable: %s", e)
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(e), headers={"Retry-After": "30"}) from e

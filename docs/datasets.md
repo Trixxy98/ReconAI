@@ -14,6 +14,7 @@ python3 tools/datagen/datagen.py --seed 42     # default: 5,200 events, Jul–De
 | `ground-truth/bank_labels.csv` | Expected status and exception type for every bank row |
 | `ground-truth/cashbook_labels.csv` | Same for every cashbook row |
 | `ground-truth/summary.json` | Seed, SHA-256 of both CSVs, counts |
+| `ground-truth/investigation_cases.csv` | 20 investigation evaluation cases (bank row, variant, expected actions and documents); hand-written, see `docs/llm.md` |
 
 ## Row-number convention
 

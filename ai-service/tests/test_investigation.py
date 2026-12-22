@@ -129,6 +129,36 @@ def test_queries_follow_the_exception_type_and_include_candidate_references():
     assert "no rule explains" in q
 
 
+def test_exception_type_and_direction_limit_the_actions():
+    charge = inv.ExceptionIn(type="BankCharge", reason="fee")
+    missing = inv.ExceptionIn(type="MissingLedgerEntry", reason="no cashbook record")
+    credit = TX.model_copy(update={"amount": Decimal("1700.00")})
+    assert inv.allowed_actions(TX, charge, []) == [
+        "prepare_bank_charge_adjustment_for_approval", "contact_bank", "investigate_further"]
+    assert "move_to_suspense_and_identify_payer" in inv.allowed_actions(credit, missing, [])
+    assert "move_to_suspense_and_identify_payer" not in inv.allowed_actions(TX, missing, [])
+    assert "review_candidate_match" in inv.allowed_actions(TX, EXC, [CAND])
+    assert "no_action_timing_difference" not in inv.allowed_actions(TX, EXC, [CAND])
+    assert "no_action_timing_difference" in inv.allowed_actions(TX, None, [])
+
+
+def test_schema_and_checks_enforce_the_allowed_actions_and_candidate_ids():
+    llm = FakeLlm(output(suggested_action="no_action_timing_difference"))
+    allowed = inv.allowed_actions(TX, EXC, [CAND])
+    a = inv.analyze("Why?", inv.build_records(TX, EXC, [CAND]), context(), llm, allowed)
+    _, user, schema = llm.calls[0]
+    assert schema["properties"]["suggested_action"]["enum"] == allowed
+    assert schema["properties"]["candidate_assessments"]["items"]["properties"]["record_id"]["enum"] == ["R3"]
+    assert '"no_action_timing_difference"' not in user.split("Allowed actions")[1]
+    # A provider that ignores the schema cannot get a disallowed action through.
+    assert a.suggested_action == "investigate_further" and "does not fit" in a.notes[0]
+
+    llm = FakeLlm(output(candidate_assessments=[]))
+    inv.analyze("Why?", inv.build_records(TX, EXC, []), context(), llm, inv.allowed_actions(TX, EXC, []))
+    schema = json.dumps(llm.calls[0][2])
+    assert "maxItems" not in schema and "maxLength" not in schema  # Claude rejects these keywords
+
+
 # --- endpoint ------------------------------------------------------------------------------------------------
 
 
