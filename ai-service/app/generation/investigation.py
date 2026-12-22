@@ -113,7 +113,7 @@ def build_records(tx: TransactionIn, exception: ExceptionIn | None, candidates: 
         diff = f" Amount difference: {_money(exception.amount_difference)}." if exception.amount_difference else ""
         records.append(Record(f"R{len(records) + 1}", "exception",
                               f"Rule-based classification by the reconciliation system: {exception.type}. "
-                              f"Reason: {clean(exception.reason)}.{diff}"))
+                              f"Reason: {clean(exception.reason).rstrip('.')}.{diff}"))
     for c in candidates:
         r = c.record
         agreements = ", ".join(s.replace("_", " ") for s in c.signals) or "none"

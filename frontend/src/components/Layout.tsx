@@ -7,6 +7,7 @@ const nav = [
   { to: '/imports', label: 'Import' },
   { to: '/transactions', label: 'Transactions' },
   { to: '/reconciliation', label: 'Reconciliation' },
+  { to: '/investigations', label: 'Investigations' },
   { to: '/documents', label: 'Documents' },
   { to: '/search', label: 'Search' },
   { to: '/ask', label: 'Ask' },
@@ -24,7 +25,7 @@ export function Layout() {
             <nav className="flex gap-4 text-sm">
               {nav.map((n) => (
                 <NavLink key={n.to} to={n.to} end={n.to === '/'}
-                  className={({ isActive }) => (isActive ? 'font-semibold text-teal-700' : 'text-slate-600 hover:text-slate-900')}>
+                  className={({ isActive }) => `whitespace-nowrap ${isActive ? 'font-semibold text-teal-700' : 'text-slate-600 hover:text-slate-900'}`}>
                   {n.label}
                 </NavLink>
               ))}
@@ -35,7 +36,7 @@ export function Layout() {
               <div className="font-medium">{user?.fullName}</div>
               <div className="text-xs text-slate-500">{user && roleLabels[user.role]} · {user?.organizationName}</div>
             </div>
-            <button onClick={logout} className="rounded-md border border-slate-300 px-3 py-1.5 hover:bg-slate-50">Sign out</button>
+            <button onClick={logout} className="whitespace-nowrap rounded-md border border-slate-300 px-3 py-1.5 hover:bg-slate-50">Sign out</button>
           </div>
         </div>
       </header>

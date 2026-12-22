@@ -379,3 +379,112 @@ export interface PolicyAnswer {
   promptVersion: string
   requiresHumanReview: true
 }
+
+// --- Investigations (week 6) ---------------------------------------------------------------------------------
+
+export type InvestigationStatus = 'Open' | 'Investigating' | 'Resolved'
+
+export interface InvestigationSummary {
+  id: string
+  runId: string
+  bankTransactionId: string
+  date: string
+  amount: number
+  description: string
+  status: InvestigationStatus
+  createdAt: string
+}
+
+export interface TransactionFacts {
+  id: string
+  sourceRowNumber: number | null
+  date: string
+  amount: number
+  description: string
+  reference: string | null
+  voucherNo: string | null
+}
+
+export type CandidateSignal =
+  | 'amount_equal' | 'amount_digits_transposed' | 'reference_equal' | 'reference_similar' | 'name_similar' | 'same_date'
+
+export interface CandidateFacts {
+  cashbookTransactionId: string
+  amountDifference: number
+  dateDifferenceDays: number
+  amountEqual: boolean
+  digitsTransposed: boolean
+  referenceEqual: boolean
+  referenceSimilar: boolean
+  nameSimilarity: number
+  signals: CandidateSignal[]
+}
+
+export type AnalysisStatus = 'analysis_completed' | 'insufficient_evidence' | 'refused' | 'invalid_output'
+export type CandidateAssessmentKind = 'likely_same_transaction' | 'possible' | 'unlikely'
+export type SuggestedAction =
+  | 'review_candidate_match' | 'prepare_correcting_entry_for_approval' | 'prepare_bank_charge_adjustment_for_approval'
+  | 'record_bank_initiated_entry_for_approval' | 'move_to_suspense_and_identify_payer' | 'contact_bank'
+  | 'no_action_timing_difference' | 'investigate_further'
+
+export interface CitedStatement {
+  statement: string
+  sourceIds: string[]
+}
+
+export interface InvestigationAnalysis {
+  recommendationId: string
+  status: AnalysisStatus
+  summary: CitedStatement | null
+  findings: CitedStatement[]
+  candidateAssessments: (CitedStatement & { recordId: string; cashbookTransactionId: string; assessment: CandidateAssessmentKind })[]
+  conflicts: CitedStatement[]
+  limitations: string[]
+  suggestedAction: SuggestedAction
+  actionReason: CitedStatement | null
+  removed: (CitedStatement & { part: string; reason: string })[]
+  notes: string[]
+  records: { id: string; kind: string; text: string; transactionId: string | null }[]
+  sources: {
+    id: string
+    documentId: string
+    chunkId: string
+    fileName: string
+    documentType: DocumentType
+    pageNumber: number | null
+    sectionTitle: string | null
+    text: string
+    citation: string
+    relevance: number | null
+    cited: boolean
+  }[]
+  provider: string
+  model: string | null
+  promptVersion: string
+  question: string | null
+  analyzedAt: string
+  analyzedByUserId: string
+  requiresHumanApproval: true
+}
+
+export interface InvestigationDetails {
+  id: string
+  runId: string
+  status: InvestigationStatus
+  createdAt: string
+  createdByUserId: string
+  bankTransaction: TransactionFacts
+  exception: {
+    type: ExceptionType
+    reason: string
+    counterpartId: string | null
+    counterpartRowNumber: number | null
+    amountDifference: number | null
+  } | null
+  candidates: { record: TransactionFacts; facts: CandidateFacts }[]
+  aiSummary: string | null
+  resolutionNote: string | null
+  resolvedAt: string | null
+  latestAnalysis: InvestigationAnalysis | null
+  analysisCount: number
+}

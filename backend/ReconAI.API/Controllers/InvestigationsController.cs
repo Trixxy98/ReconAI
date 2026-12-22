@@ -45,7 +45,9 @@ public class InvestigationsController(InvestigationService investigations) : Con
     {
         try
         {
-            var outcome = await investigations.AnalyzeAsync(id, req?.Question, ct);
+            // Not tied to the request: if the user leaves or a proxy gives up, the analysis still finishes and is
+            // stored (it can take minutes with a local model). The AI client's own timeout bounds it.
+            var outcome = await investigations.AnalyzeAsync(id, req?.Question, CancellationToken.None);
             return outcome.Kind switch
             {
                 AnalyzeOutcomeKind.Completed => outcome.Analysis!,

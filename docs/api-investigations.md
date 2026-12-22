@@ -58,7 +58,7 @@ matches. The search is deliberately wider than the matching engine, which needs 
 
 ## Analyse: `POST /api/v1/investigations/{id}/analyze`
 
-Policy `OperateReconciliation` (reviewer, finance manager, admin; an auditor gets 403).
+Policy `OperateReconciliation` (Finance Officer only; other roles get 403).
 Body: `{"question": "optional, at most 1000 characters"}` (empty body: the default question).
 
 1. The backend loads the investigation inside the caller's organisation, recomputes the exception and the
@@ -92,6 +92,30 @@ Response: the analysis (`status`, `summary`, `findings`, `candidateAssessments`,
 | 503 | no LLM configured, models loading, AI service down, or an analysis that does not match the investigation |
 
 Nothing here confirms a match, changes a balance or posts an entry. Those stay human actions (week 7).
+
+## Frontend workspace
+
+- **Run → Exceptions:** each unmatched bank row has **Investigate**, for a Finance Officer. It opens the
+  investigation, or reuses the existing one, and goes to `/investigations/{id}`. A row that already has an
+  investigation shows **View investigation** to every role.
+- **`/investigations`:** lists the investigations of the organisation.
+- **The workspace:**
+  - the bank transaction and the rule-based classification;
+  - the candidate cashbook records, with difference, days and the system's signals (labelled "not by AI");
+  - the AI analysis: summary, findings, candidate assessments, conflicts, missing evidence, the suggested
+    next step with its reason, and the statements removed by the checks;
+  - the records R1..Rn and documents S1..Sn given to the model. Citation chips link to them: R in blue, S in
+    teal. Sources the analysis does not cite are dimmed.
+- **Human review:** a "Requires human review" notice is always shown. There is no button that confirms a
+  match or posts anything.
+
+**Long analyses.** A cold local model can need 1.5 minutes or more.
+- The frontend proxy waits up to 300 s (`proxy_read_timeout`). The backend gives up on the AI service at
+  240 s.
+- The analysis is not cancelled when the caller disconnects: it still finishes and is stored. A browser
+  that timed out tells the user to reload.
+- Found in testing: with the old 60 s proxy default, an analysis that took 97 s was computed and then
+  thrown away.
 
 ## AI analysis (AI service, internal): `POST /ai/v1/investigations/analyze`
 

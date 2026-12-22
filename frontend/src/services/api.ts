@@ -11,6 +11,9 @@ import type {
   ExceptionFilter,
   ExceptionReport,
   ImportBatch,
+  InvestigationAnalysis,
+  InvestigationDetails,
+  InvestigationSummary,
   ImportResult,
   LoginResponse,
   Match,
@@ -168,4 +171,13 @@ export const api = {
   documentChunks: (id: string) => request<DocumentChunk[]>(`/documents/${id}/chunks`),
   runExceptions: (id: string, filter: ExceptionFilter) =>
     request<ExceptionReport>(`/reconciliation-runs/${id}/exceptions${query(filter)}`),
+  investigations: (runId?: string) => request<InvestigationSummary[]>(`/investigations${query({ runId })}`),
+  investigation: (id: string) => request<InvestigationDetails>(`/investigations/${id}`),
+  openInvestigation: (runId: string, bankTransactionId: string) =>
+    request<{ id: string }>('/investigations', { method: 'POST', body: JSON.stringify({ runId, bankTransactionId }) }),
+  analyzeInvestigation: (id: string, question?: string) =>
+    request<InvestigationAnalysis>(`/investigations/${id}/analyze`, {
+      method: 'POST',
+      body: JSON.stringify({ question: question?.trim() || null }),
+    }),
 }

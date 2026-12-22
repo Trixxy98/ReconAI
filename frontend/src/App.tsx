@@ -10,6 +10,8 @@ import { ImportsPage } from './features/imports/ImportsPage'
 import { ReconciliationPage } from './features/reconciliation/ReconciliationPage'
 import { RunPage } from './features/reconciliation/RunPage'
 import { TransactionsPage } from './features/transactions/TransactionsPage'
+import { InvestigationPage } from './features/investigations/InvestigationPage'
+import { InvestigationsPage } from './features/investigations/InvestigationsPage'
 import { AuditPage } from './pages/AuditPage'
 
 function RequireAuth() {
@@ -33,6 +35,8 @@ export default function App() {
             <Route path="/documents" element={<DocumentsPage />} />
             <Route path="/search" element={<SearchPage />} />
             <Route path="/ask" element={<AskPage />} />
+            <Route path="/investigations" element={<InvestigationsPage />} />
+            <Route path="/investigations/:id" element={<InvestigationPage />} />
             <Route path="/audit" element={<AuditPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

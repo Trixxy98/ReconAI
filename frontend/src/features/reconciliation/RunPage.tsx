@@ -1,10 +1,11 @@
-import type { ReactNode } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { useState, type ReactNode } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Pager } from '../../components/Pager'
 import { useApi } from '../../hooks/useApi'
 import { api } from '../../services/api'
 import type { ExceptionType, Match, MatchMethod, MatchStatus, TransactionSource } from '../../types/api'
 import { formatDate, formatMoney } from '../../utils/format'
+import { useAuth } from '../auth/AuthContext'
 import { exceptionLabels, ruleLabels, runStatusClass } from './labels'
 
 const PAGE_SIZE = 50
@@ -199,6 +200,11 @@ function ExceptionsTab({ runId, params, update }: TabProps) {
     [runId, side, type, page],
   )
 
+  const { data: investigations } = useApi(() => api.investigations(runId), [runId])
+  const openByTx = new Map((investigations ?? []).map((i) => [i.bankTransactionId, i.id]))
+  const { user } = useAuth()
+  const canInvestigate = user?.role === 'FinanceOfficer'
+
   const counts = data?.counts ?? []
   const countOf = (s: TransactionSource, t: ExceptionType) => counts.find((c) => c.side === s && c.type === t)
 
@@ -206,7 +212,8 @@ function ExceptionsTab({ runId, params, update }: TabProps) {
     <section className="space-y-4">
       <p className="rounded-md bg-sky-50 px-4 py-2 text-sm text-sky-900">
         Each unmatched transaction gets a type from deterministic rules. The type is a starting point for investigation,
-        not a conclusion. AI-assisted investigation arrives in weeks 5–6.
+        not a conclusion. Unmatched bank transactions can be investigated: candidate records, related policies and documents,
+        and an AI explanation that a person reviews.
       </p>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -239,6 +246,7 @@ function ExceptionsTab({ runId, params, update }: TabProps) {
                 <th className="px-4 py-2">Transaction</th>
                 <th className="px-4 py-2 text-right">Amount</th>
                 <th className="px-4 py-2">Type and reason</th>
+                <th className="px-4 py-2"><span className="sr-only">Investigation</span></th>
               </tr>
             </thead>
             <tbody>
@@ -259,6 +267,11 @@ function ExceptionsTab({ runId, params, update }: TabProps) {
                         Counterpart: {x.side === 'Bank' ? 'cashbook' : 'bank'} row {x.counterpartRowNumber}
                       </div>
                     )}
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-2 text-right">
+                    {x.side === 'Bank' && (openByTx.has(x.transactionId)
+                      ? <Link to={`/investigations/${openByTx.get(x.transactionId)}`} className="text-sm text-teal-800 hover:underline">View investigation</Link>
+                      : canInvestigate && <InvestigateButton runId={runId} transactionId={x.transactionId} />)}
                   </td>
                 </tr>
               ))}
@@ -316,5 +329,32 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
       className={`rounded-full border px-3 py-1 ${active ? 'border-teal-600 bg-teal-50 text-teal-800' : 'border-slate-300 bg-white text-slate-600 hover:border-slate-400'}`}>
       {children}
     </button>
+  )
+}
+
+/** Opens (or reuses) the investigation for an unmatched bank transaction, then goes to its workspace. */
+function InvestigateButton({ runId, transactionId }: { runId: string; transactionId: string }) {
+  const navigate = useNavigate()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  async function open() {
+    setBusy(true)
+    setError(null)
+    try {
+      const { id } = await api.openInvestigation(runId, transactionId)
+      navigate(`/investigations/${id}`)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not open the investigation.')
+      setBusy(false)
+    }
+  }
+  return (
+    <>
+      <button type="button" onClick={open} disabled={busy}
+        className="rounded-md border border-teal-700 px-2.5 py-1 text-sm text-teal-800 hover:bg-teal-50 disabled:opacity-50">
+        {busy ? 'Opening…' : 'Investigate'}
+      </button>
+      {error && <div className="mt-1 max-w-48 whitespace-normal text-xs text-red-700">{error}</div>}
+    </>
   )
 }
