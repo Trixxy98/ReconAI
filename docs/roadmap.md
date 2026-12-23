@@ -8,7 +8,7 @@
 | 4 | Document upload → object storage (SeaweedFS), extraction, chunking, embeddings (bge-m3), pgvector | ✅ Done |
 | 5 | Hybrid retrieval, reranking, context assembly, LLM integration | ✅ Done |
 | 6 | Unmatched → RAG investigation, citations, uncertainty → **M2** | ✅ Done |
-| 7 | Approve/reject workflow, investigation status, audit coverage, permission checks | |
+| 7 | Approve/reject workflow, investigation status, audit coverage, permission checks | 🚧 In progress |
 | 8 | Evaluation (matching + RAG metrics), hallucination & tenant-isolation tests, deploy → **M3** | |
 
 Change from the proposal: the synthetic dataset and ground truth move from week 8 to week 2 so that
@@ -154,3 +154,39 @@ the proposal's MVP checklist items for M2:
   be checked there by hand.
 - **Investigations from evaluation runs:** `investigation_eval.py` opens real investigations (Open status)
   in the demo data.
+
+## Week 7: daily breakdown
+
+Goal (proposal FR10, FR11, §5 roles, MVP checklist "authorized user can approve or reject a suggested
+match" and "all key actions and decisions are recorded in audit history"): people decide, the system
+records who decided what, on which evidence, and when.
+
+Decisions (2026-12-23):
+- **Maker-checker.** The proposal disagrees with itself: use case 1 has the finance officer approving,
+  and the roles table has the finance manager approving. We follow segregation of duties:
+  - a Finance Officer proposes (a match from an investigation, or a resolution);
+  - a Finance Manager approves or rejects it;
+  - nobody approves their own proposal. The check uses the user id, not only the role.
+  - For engine suggestions the matching rules are the "maker" and the manager is the checker.
+- **Bulk approval for unambiguous suggestions only.** A manager may approve every non-ambiguous suggestion
+  of one rule in one decision (for example rule 1, 3,329 pairs). Each pair is still audited. Ambiguous
+  suggestions are decided one by one.
+
+Ground rules:
+- **The AI never decides.** Approving a match sets its status. Nothing posts to a ledger or changes a
+  balance (out of MVP scope). A resolution such as "bank charge adjustment" records that the adjustment is
+  to be made in the accounting system, by whom and why.
+- **Decisions survive re-runs.** Confirmed matches are already kept by later runs (week 3). Pending
+  proposals and rejections must be kept too.
+- **One transaction, one confirmed match.** Approving a pair supersedes the competing suggestions for
+  either transaction, in the same transaction scope, with an optimistic status check.
+- **Every decision records the AI analysis it saw, if any.** This measures the proposal's "human
+  acceptance rate" (§13) without letting the AI act.
+
+| Day | Task | Status |
+|---|---|---|
+| 1 | Match review (backend): approve or reject a suggestion (manager; a reason is required to reject); bulk-approve the unambiguous suggestions of one rule; competing suggestions superseded; decisions kept across runs; audit per pair; tests | ⏭ Next |
+| 2 | Investigation proposals (backend): the officer proposes a resolution (match to a candidate record, or a resolution type from the fixed action list) with a note; status Investigating → Pending approval; the manager approves (→ Resolved, the match becomes Matched) or rejects (→ Investigating, with a reason); maker ≠ checker; `investigation_reviews` history with the AI recommendation followed or not; migration; tests | |
+| 3 | Frontend: suggestion review with approve/reject and "approve all unambiguous rule-N suggestions" (with count and amount before confirming); proposal form in the investigation workspace; manager approvals queue; status and history timeline; actions hidden or disabled by role | |
+| 4 | Permission and audit coverage: an automated matrix of every endpoint × role; a test that every state-changing endpoint writes an audit entry; audit log filters (entity, user, action, date); PostgreSQL integration tests for the decision queries (open item from M2) | |
+| 5 | End to end in the browser: run → bulk approve → investigate → AI analysis → propose → manager approves → re-run keeps the decisions → audit trail; dashboard counts (pending approvals, unresolved discrepancies, human acceptance rate); MVP checklist status; docs | |
